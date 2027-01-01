@@ -1,0 +1,88 @@
+name: Alpha build and checks
+'on':
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install asset verification dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          python3 -m venv "$RUNNER_TEMP/asset-venv"
+          "$RUNNER_TEMP/asset-venv/bin/python" -m pip install 'numpy==2.2.6' 'Pillow==11.3.0'
+      - name: Validate existing assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/asset-venv/bin/python" scripts/verify-assets.py 2>&1 | tee ci-assets.log
+      - name: Clean build and core tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew clean build --build-cache --stacktrace --console=plain 2>&1 | tee ci-build.log
+          grep -F 'TOTAL PASS:' ci-build.log
+      - name: Run Minecraft GameTests
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew runGameTestServer --stacktrace --console=plain 2>&1 | tee ci-gametest.log
+          grep -E 'All [1-9][0-9]* required tests passed' ci-gametest.log
+      - name: Inspect distribution and compute checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ci-artifact
+          shopt -s nullglob
+          jars=(build/libs/*-neoforge.jar)
+          test "${#jars[@]}" -eq 1
+          cp "${jars[0]}" ci-artifact/
+          cd ci-artifact
+          jar tf ./*.jar > JAR_CONTENTS.txt
+          grep -Fx 'META-INF/neoforge.mods.toml' JAR_CONTENTS.txt
+          grep -Fx 'com/thirteenalter/eternalfriends/EternalFriends.class' JAR_CONTENTS.txt
+          grep -Fx 'assets/eternalfriends/sounds.json' JAR_CONTENTS.txt
+          grep -Fx 'assets/eternalfriends/lang/en_us.json' JAR_CONTENTS.txt
+          grep -Fx 'assets/eternalfriends/lang/id_id.json' JAR_CONTENTS.txt
+          unexpected=$(grep -E '(^|/)(\.env[^/]*|\.gradle|\.cache|saves|logs|run)(/|$)|(^|/)[^/]*(Test|Tests)\.class$' JAR_CONTENTS.txt || true)
+          if [[ -n "$unexpected" ]]; then
+            printf 'Unexpected distribution entries:\n%s\n' "$unexpected" >&2
+            exit 1
+          fi
+          sha256sum ./*.jar > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          printf 'Alpha build. Development GameTests ran. The packaged JAR and gameplay require runtime validation.\nCommit: %s\n' "$GITHUB_SHA" > STATUS.txt
+      - name: Upload alpha JAR (only on success)
+        uses: actions/upload-artifact@v4
+        with:
+          name: EternalFriendsAI-alpha-${{ github.run_id }}
+          path: ci-artifact/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs-${{ github.run_id }}
+          path: |
+            ci-build.log
+            ci-assets.log
+            ci-gametest.log
+            build/reports/
+            run/gametest/logs/
+          if-no-files-found: warn
+          retention-days: 14

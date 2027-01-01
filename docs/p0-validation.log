@@ -1,0 +1,42 @@
+Standalone core suite
+PASS P01 all 200 levels, stats, XP thresholds and 20 unlock thresholds (2797 assertions)
+PASS P02 bounds, malformed saves, overflow and multi-level (8 assertions)
+PASS P03 seeded randomized independent cumulative XP oracle and restore (108000 assertions)
+PASS R01 recovery boundaries, pause, restore and one event per cycle (224628 assertions)
+PASS R02 malformed recovery saves and edge durations (5 assertions)
+PASS S01 finite pulse and exact distress thresholds (14 assertions)
+PASS B01 owner credentials, rotation, uniqueness and restore (12 assertions)
+TOTAL PASS: 335464 assertions across 7 suites. Pure Java only; no Minecraft integration executed.
+
+Asset validation
+PASS A01: 6 resource JSON files parsed; 12 distinct 64x64 skins; item textures and models; 18 matching translation keys.
+PASS A02: 9 real Vorbis files decoded, hashes and event references validated; non-silent, finite, no clipping. Runtime NOT TESTED.
+
+JUnit Platform Console 1.11.4
+│  └─ BondLedgerTest ✔
+│     ├─ aStagedTokenRotationKeepsTheSameCompanionAndRevokesOnlyTheOldToken() ✔
+│     └─ stagingAndReleasingAReservationPreservesOtherBonds() ✔
+[         2 tests found           ]
+[         2 tests started         ]
+[         2 tests successful      ]
+[         0 tests failed          ]
+
+GameTest server
+[04:40:15] [modloading-worker-0/INFO] [ne.ne.ne.co.NeoForgeMod/NEOFORGE-MOD]: NeoForge mod loading, version 21.1.269, for MC 1.21.1
+[04:40:16] [main/INFO] [ne.ne.ne.ga.GameTestHooks/]: Enabled Gametest Namespaces: [eternalfriends]
+[04:40:21] [Server thread/INFO] [minecraft/GameTestServer]: ========= 3 GAME TESTS COMPLETE IN 770.8 ms ======================
+[04:40:21] [Server thread/INFO] [minecraft/GameTestServer]: All 3 required tests passed :)
+
+GameTest server after clean restart
+[04:40:49] [modloading-worker-0/INFO] [ne.ne.ne.co.NeoForgeMod/NEOFORGE-MOD]: NeoForge mod loading, version 21.1.269, for MC 1.21.1
+[04:40:50] [main/INFO] [ne.ne.ne.ga.GameTestHooks/]: Enabled Gametest Namespaces: [eternalfriends]
+[04:40:55] [Server thread/INFO] [minecraft/GameTestServer]: ========= 3 GAME TESTS COMPLETE IN 1.173 s ======================
+[04:40:55] [Server thread/INFO] [minecraft/GameTestServer]: All 3 required tests passed :)
+
+Decoded NBT comparison across server restart
+PASS: 3 prior credentials and 3 prior companion mappings preserved after a clean development server restart, with 3 additional owners and bonds.
+
+Gradle 9.2.1 clean build attempt, exit 1
+Gradle could not start your build.
+> Could not create service of type FileLockContentionHandler using BasicGlobalScopeServices.createFileLockContentionHandler().
+Caused by: java.net.SocketException: Operation not permitted (Socket creation failed)

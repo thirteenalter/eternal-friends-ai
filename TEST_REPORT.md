@@ -1,0 +1,90 @@
+# Test report — Eternal Friends AI 0.1.0-alpha
+
+Environment: OpenJDK/Javac 21.0.12.1, Linux container; exact tool versions in `docs/environment.log`. Target Minecraft 1.21.1, NeoForge 21.1.269, Gradle 9.2.1. Test commands and logs are included; no simulated results.
+
+## Executed cases
+| ID | Reproduction | Expected | Actual | Status | Evidence |
+|---|---|---|---|---|---|
+| P01 | scripts/test-core.sh | Levels 1–200 formulas, XP boundaries, rank, milestone count | 2797 assertions pass | PASS | docs/core-test.log |
+| P02 | same | Bounds and XP overflow/multi-level | 8 pass | PASS | same |
+| P03 | same | Independent cumulative oracle across seeded awards, restore | 108000 pass | PASS | same |
+| R01 | same | Single collapse/recovery, pause, restored timer, durations 1–72000 | 224628 pass | PASS | same |
+| R02 | same | Sanitize malformed values | 5 pass | PASS | same |
+| S01 | same | Finite pulse, exact 50/25/10 thresholds | 14 pass | PASS | same |
+| B01 | same | Credentials, cross-owner isolation, one-to-one mapping, token rotation, immutable snapshots | 12 pass | PASS | same |
+| A01 | python scripts/verify-assets.py | Parse resources, verify dimensions, models, matching lang keys | 6 JSON/mcmeta, 12 skins, 2 items, 17 keys | PASS | docs/asset-test.log |
+| A02 | same | All existing sound refs and actual Vorbis decode valid, non-silent, non-clipping | 9 files pass; 3 pulse and 3 level variants | PASS | same, docs/audio-manifest.json |
+| G00 | ./gradlew --no-daemon clean build (twice) | Gradle bootstraps and builds | exit 1, UnknownHostException services.gradle.org before compilation | BLOCKED | docs/build-initial.log, docs/build-final.log |
+
+Total: 335,464 pure-domain assertions in seven suites; two asset validation groups. Does not imply integration or 100% code coverage. No NeoForge classes were compiled in the original container run. `javac --release 21 -Xlint:all -Werror` compiled only core/test classes.
+
+## Mandatory remaining matrix (all NOT TESTED except where marked BLOCKED)
+Use a newly created test world and matching JAR checksum. Record exact result and logs separately. The steps describe intended outcomes, not actual observations.
+
+| ID | Steps | Expected | Actual / status |
+|---|---|---|---|
+| F01 | First login, relog, full inventory, recovery | One usable credential; no loss; old token denied | NOT TESTED |
+| F02 | Two players exchange letter/seal; simultaneous use; repeated recall | No unauthorized control or duplicate summon | NOT TESTED |
+| F03 | Summon each gender; restart | Same entity UUID, name, skin and stats | NOT TESTED |
+| F04 | Recall unloaded companion, void, dimension travel and removal | No duplication; safe restoration | NOT TESTED; cross-dimension/removal restoration incomplete |
+| F05 | Kill owner, respawn, logout; restart while downed, unload/reload | Identity, recovery progress remain | NOT TESTED |
+| F06 | Normal, canceled, zero, fatal damage; repeated lethal hits; recovery | Only actual loss pulses; one collapse and recovery per cycle | NOT TESTED |
+| F07 | Give owner Darkness from other source; set duration 0; offline owner | Preserve stronger effect, obey settings; no replay | NOT TESTED |
+| F08 | Test 2 owners, distinct dimensions, LAN and dedicated | No cross-owner effects, no client class linkage on server | NOT TESTED |
+| F09 | Levels 10–50 aura near/far, other buffs, downed | Bounded buffs, no unintended stacking | NOT TESTED |
+| F10 | All 20 milestone effects and mana/cooldowns | Actual skills work | BLOCKED — 15 milestone abilities and magic not implemented |
+| F11 | Expedition samples, real work, tools, claims, inventory, cancel and return | No resource/XP dupes or world damage | BLOCKED — expedition not implemented |
+| F12 | Renderer, textures, animation, localized text, all audio in client | No missing resources, correct presentation | NOT TESTED; full assets incomplete |
+| F13 | Several companions; 30-min tick/load soak; concurrent actions | No performance/leak/packet regressions | NOT TESTED |
+| F14 | Survival playtest and modpack compatibility | Safe gameplay and balancing | NOT TESTED |
+| F15 | Minecraft GameTest | Automated runtime regression | BLOCKED — Gradle bootstrap; no registered GameTests authored |
+
+## Four release gates
+1. Build Success: BLOCKED for the corrected snapshot in this environment. The prior user-side full build failed at test discovery. No verified distribution artifact or SHA-256 JAR checksum is included.
+2. Runtime Success: BLOCKED. No client or dedicated launch using this mod.
+3. Functional Success: NOT PASSED. Pure-domain + static assets pass; in-game functionality NOT TESTED, many features not implemented.
+4. Gameplay Validation: NOT TESTED. Do not use in main save.
+
+No gate passed as a complete release gate. This report is not a production-ready certification.
+
+## Subsequent user-side build evidence (before source-set fix)
+User-provided Gradle log: compileJava, jar, compileTestJava and coreTest ran successfully; all 335464 assertions across seven suites passed. The standard Gradle test task failed because it did not discover framework-based tests. Full build gate FAIL for that attempt. The coreChecks source-set fix and GitHub Actions workflow included in this revision have not been executed through Gradle/GitHub Actions in this environment. No runtime or gameplay evidence has been added. The historical container results above remain unchanged.
+
+## Repository-ready snapshot recheck
+- `bash scripts/test-core.sh`: PASS, 335464 assertions, seven suites (`docs/core-test-recheck.log`).
+- `python scripts/verify-assets.py`: PASS, both groups (`docs/asset-test-recheck.log`).
+- `./gradlew --no-daemon clean build --stacktrace --console=plain`: BLOCKED, exit 1, DNS at wrapper download (`docs/build-recheck.log`, `docs/build-recheck.exit`).
+- GitHub Actions: NOT TESTED, no repository write access / workflow run.
+
+## P0 CI audit and build repair
+
+The latest GitHub run at inspection was [Build #1](https://github.com/thirteenalter/eternal-friends-ai/actions/runs/53200888313) on `main` at `66f1f2776f776fc775d0df0251720368cb729e3c`. The supplied workspace already contained the source-set correction and a different workflow. On Linux and OpenJDK 21.0.13.1, the following checks were executed.
+
+| ID | Check | Actual | Status |
+|---|---|---|---|
+| CI01 | Inspect latest GitHub Actions job | `Build with Gradle` failed with exit 1. The public job page requires sign-in for console output and both REST log endpoints returned HTTP 403. The tracked `build-local.log` in `66f1f27` independently records a Gradle `:test` discovery failure with the same source-set configuration. The exact CI stack trace is unavailable. | FAIL (job), BLOCKED (console logs) |
+| CI02 | `bash scripts/test-core.sh` | 335,464 assertions passed across seven suites. | PASS |
+| CI03 | `python scripts/verify-assets.py` | Both checks passed. Nine Vorbis tracks decoded without clipping. | PASS (static assets) |
+| CI04 | Wrapper hash against Gradle releases and `./gradlew --version` | The original bootstrap JAR matched Gradle 8.14.x. The replacement JAR matches Gradle's published 9.2.1 wrapper hash `423cb469ccc0ecc31f0e4e1c309976198ccb734cdcbb7029d4bda0f18f57e8d9`. The wrapper launched Gradle 9.2.1. | PASS |
+| CI05 | `./gradlew clean build --stacktrace --console=plain` with a writable copy of the Gradle cache | Exit 1 before build configuration. `FileLockContentionHandler` could not determine a wildcard IP because `NetworkInterface.getNetworkInterfaces` failed with `Socket creation failed: Operation not permitted`. CI on this revision, Gradle discovery, packaging and checksum are unverified. | BLOCKED |
+| CI06 | `javac --release 21 -Xlint:deprecation` against the cached NeoForm 1.21.1 classes patched by NeoForge 21.1.269, plus their dependencies | All main sources compiled. Reported deprecations are `EventBusSubscriber.Bus.MOD` and `hasChunkAt(BlockPos)`. This check covers Java API linkage at compile time. | PASS |
+
+## P0 covenant verification
+
+Revision `0.1.0-alpha`, JDK 21.0.13.1 on Linux. The local fallback used the cached NeoForm/NeoForge 21.1.269 artifacts, JUnit Platform Console 1.11.4, and the loader's `forgeserverdev` GameTest launch configuration in a disposable world. The same sources are wired to `./gradlew runGameTestServer` in the repository. See [sanitized output](docs/p0-validation.log).
+
+| ID | Check | Expected and actual result | Status |
+|---|---|---|---|
+| P0-BUILD | `./gradlew clean build --stacktrace --console=plain` | Gradle attempted to initialize with a writable cache. Exit 1 in `FileLockContentionHandler` due to socket creation restrictions before task configuration. | BLOCKED |
+| P0-API | `javac --release 21 -Xlint:deprecation` on main, JUnit and GameTest sources against target artifacts | Compiled successfully with both observed API deprecations resolved. ModDevGradle 2.0.152 source was used to check the GameTest source set and run configuration API. | PASS |
+| P0-CORE | `bash scripts/test-core.sh` | All 335,464 assertions in seven suites passed. | PASS |
+| P0-ASSET | `python scripts/verify-assets.py` | 18 matching translations, 12 distinct skins, two item models and nine decoded Vorbis files passed static checks. | PASS |
+| P0-JUNIT | JUnit Platform Console with the standard test sources | Two regression tests passed for reservation isolation, checked release, identity retention and token rotation. Gradle's `test` execution is blocked as reported above. | PASS |
+| P0-GT1 | `rejectsStolenAndReplayedCovenants` | Full inventory, repeat login, two fake server owners, stolen letters, another owner's direct interaction, canceled spawn, retry, repeated use, recovery and stale-token rejection passed. | PASS |
+| P0-GT2 | `preservesDownedIdentityWithoutRespawningMissingEntity` | Canceled and player damage caused no collapse. Fatal damage collapsed once, repeated lethal damage was rejected, and NBT reload preserved identity, name, skin, equipment, and the offline recovery timer. Retrying while the reserved entity was missing did not create another. | PASS |
+| P0-GT3 | `readsLegacyLedgerAndPersistsReservationBeforePublication` | Legacy data loaded. A reservation and subsequent token rotation survived actual file writes and rereads. Malformed data, unsupported schema, a failed-read fallback and write failure all denied writes. | PASS |
+| P0-RESTART | Stop the development GameTest server, launch it again against the same disposable world, and compare both saved ledger snapshots | Three existing credentials and three existing companion mappings remained byte-value equivalent in the decoded NBT. The second run passed all three tests and added three independent credentials and bonds. | PASS |
+| P0-DIST | Package the mod, inspect its contents, compute a checksum, and launch the same artifact on client and dedicated server | Gradle failed before packaging. Runtime evidence above comes from development classes. | BLOCKED |
+| P0-LIVE | Two connected users, LAN, hard interruption, cross-dimension duplicates, chunk unload, mod death-event compatibility, XP abuse and client playback | See the [P0 runtime plan](docs/P0_RUNTIME_TEST_PLAN.md). | NOT TESTED |
+
+Current release gates remain Build Success **BLOCKED**, Runtime Success **BLOCKED** for the distribution JAR, Functional Success **NOT PASSED** beyond the named regressions, and Gameplay Validation **NOT TESTED**.

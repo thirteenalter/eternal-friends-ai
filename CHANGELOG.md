@@ -1,0 +1,25 @@
+# 0.1.0-alpha — source snapshot, not a release
+- Integrated initial implementation into user's official NeoForge template.
+- Pure Java progression, recovery, one-to-one owner ledger and credential rotation, with seven standalone test suites.
+- Added candidate server entity, letter/seal, follow/stay, recall, melee, XP, early auras, Soul Collapse and client pulse renderer.
+- Added EN/ID strings, original procedural skins, animated letter, seal and nine audio effects.
+- Added reproducible asset scripts, static checks, logs, build and manual test instructions.
+- Build blocked at Gradle distribution DNS; no JAR or runtime test. See TEST_REPORT and KNOWN_ISSUES.
+
+### Repository bootstrap (same alpha version)
+- Separate standalone core test sources from Gradle's standard test discovery; retain coreTest as a mandatory dependency of check.
+- Add CI clean build, asset verification, logs, distribution inspection and SHA-256 artifact. CI execution pending.
+- Add AGENTS.md repository guidance, repeat pure Java and asset validation, preserve original and recheck logs.
+
+### P0 build and CI repair
+
+- Isolate the standalone suite in `coreChecks` for the GitHub baseline, where Gradle's standard `test` task attempted to discover it. Keep `coreTest` required by `check` and preserve standard test discovery.
+- Match the Gradle 9.2.1 bootstrap JAR to the pinned distribution and check the downloaded distribution against the upstream SHA-256. CI checks localization and rejects obvious development entries before packaging an alpha artifact.
+- Audit GitHub Build #1 and compile the source with the cached target APIs. The sandbox blocks the Gradle clean build before configuration.
+
+### P0 covenant ownership and persistence
+
+- Preserve existing UUIDs and covenant NBT fields, and write a versioned reservation before adding the companion to the world. Release the reservation after a confirmed spawn rejection. Use atomic file replacement for credential and reservation writes.
+- Preserve unreadable, malformed, or unsupported saves for repair and deny covenant operations on them. Treat missing or ambiguous loaded companions as unavailable. A full inventory leaves existing credentials in place. The recovery command limits rotations to one per second per player and item.
+- Add JUnit coverage and three NeoForge GameTests for owner isolation, spawn rejection and retries, NBT round trips, failed writes, canceled and fatal damage, and restoration of a downed companion. Wire the development tests into CI before artifact upload and exclude the fixtures from the mod JAR.
+- Remove deprecated FML event-bus annotations and use the target's chunk-coordinate availability API. See `TEST_REPORT.md` for development server results and pending distribution checks.

@@ -1,0 +1,135 @@
+package com.thirteenalter.eternalfriends;
+
+import com.thirteenalter.eternalfriends.core.Progression;
+import com.thirteenalter.eternalfriends.core.Recovery;
+import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.*;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.*;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.attributes.*;
+import net.minecraft.world.entity.ai.goal.*;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+/** Server-owned entity. Missing chunks are never loaded or replaced speculatively. */
+public final class Companion extends PathfinderMob {
+    private static final EntityDataAccessor<Integer> SKIN=SynchedEntityData.defineId(Companion.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DOWN=SynchedEntityData.defineId(Companion.class,EntityDataSerializers.BOOLEAN);
+    private UUID owner;
+    private Progression progress=new Progression(1,0);
+    private Recovery recovery=new Recovery(0,900,0);
+    private boolean stay;
+    private int pulseCooldown, combatCooldown, distress;
+    private float pendingLoss;
+    public Companion(EntityType<? extends PathfinderMob> type,Level level){super(type,level);setPersistenceRequired();}
+    public static AttributeSupplier.Builder attributes(){return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,40).add(Attributes.ATTACK_DAMAGE,6).add(Attributes.MOVEMENT_SPEED,.29).add(Attributes.FOLLOW_RANGE,24);}
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder){super.defineSynchedData(builder);builder.define(SKIN,0);builder.define(DOWN,false);}
+    @Override protected void registerGoals(){
+        goalSelector.addGoal(0,new FloatGoal(this));
+        goalSelector.addGoal(1,new MeleeAttackGoal(this,1.15,true));
+        goalSelector.addGoal(2,new FollowOwner());
+        goalSelector.addGoal(3,new LookAtPlayerGoal(this,Player.class,8));
+        goalSelector.addGoal(4,new RandomLookAroundGoal(this));
+    }
+    public UUID ownerId(){return owner;}
+    public int skin(){return entityData.get(SKIN);}
+    public boolean downed(){return entityData.get(DOWN);}
+    public void setStay(boolean value){stay=value;if(value)getNavigation().stop();}
+    public void initialize(ServerPlayer p,boolean female){
+        owner=p.getUUID();int skin=p.getRandom().nextInt(6)+(female?6:0);entityData.set(SKIN,skin);
+        String[] names={"Aurel","Caelum","Riven","Eiran","Sylvan","Noctis","Aurielle","Selene","Ruby","Eira","Sylva","Nyx"};
+        setCustomName(Component.literal(names[skin]));setCustomNameVisible(true);setHealth(getMaxHealth());
+    }
+    private ServerPlayer ownerPlayer(){return owner!=null&&level() instanceof ServerLevel sl?sl.getServer().getPlayerList().getPlayer(owner):null;}
+    private boolean authorized(){
+        return owner != null && level() instanceof ServerLevel sl
+                && CovenantData.get(sl.getServer()).loaded(sl.getServer(), owner) == this;
+    }
+    @Override public boolean removeWhenFarAway(double distance){return false;}
+    @Override public boolean canAttack(LivingEntity target){return target instanceof Monster && !downed() && authorized() && Settings.COMBAT.get() && super.canAttack(target);}
+    @Override public boolean hurt(DamageSource source,float amount){
+        if(level().isClientSide)return super.hurt(source,amount);
+        if(downed()||!authorized()||!Float.isFinite(amount)||amount<=0||source.getEntity() instanceof Player||source.getEntity() instanceof Companion)return false;
+        float before=getHealth();boolean hit=super.hurt(source,amount*(float)(1-Progression.reduction(progress.level())));
+        if(!downed()&&hit&&getHealth()<before){pendingLoss=Math.min(getMaxHealth(),pendingLoss+before-getHealth());
+            if(source.getEntity() instanceof Monster m && canAttack(m))setTarget(m);
+        }
+        return hit;
+    }
+    @Override public void die(DamageSource source){
+        if(level().isClientSide)return;
+        if(!authorized()){super.die(source);return;}
+        if(!recovery.collapse(Settings.RECOVERY.get()))return;
+        entityData.set(DOWN,true);setHealth(1);setNoAi(true);setTarget(null);getNavigation().stop();setDeltaMovement(Vec3.ZERO);pendingLoss=0;
+        ServerPlayer p=ownerPlayer();if(p!=null){
+            int ticks=Settings.DARKNESS.get();var existing=p.getEffect(MobEffects.DARKNESS);
+            if(ticks>0&&(existing==null||(existing.getAmplifier()==0&&existing.getDuration()<ticks)))p.addEffect(new MobEffectInstance(MobEffects.DARKNESS,ticks,0));
+            notifyOwner(p,1,1,"message.eternalfriends.collapse",EternalFriends.COLLAPSE.get());
+        }
+    }
+    private void notifyOwner(ServerPlayer p,int kind,float intensity,String message,net.minecraft.sounds.SoundEvent sound){
+        Resonance.send(p,kind,intensity);p.sendSystemMessage(Component.translatable(message));if(Settings.SOUL_AUDIO.get())p.playNotifySound(sound,SoundSource.PLAYERS,.65f,1);
+    }
+    @Override public void tick(){
+        super.tick();if(!(level() instanceof ServerLevel sl)||!authorized())return;
+        ServerPlayer p=ownerPlayer();
+        if(getY()<sl.getMinBuildHeight()-8&&p!=null&&p.level()==sl){var q=CovenantItem.safeNear(sl,p);if(q!=null){moveTo(q.getX()+.5,q.getY(),q.getZ()+.5,getYRot(),0);setDeltaMovement(Vec3.ZERO);fallDistance=0;}}
+        if(downed()){
+            setTarget(null);getNavigation().stop();setNoAi(true);setDeltaMovement(0,getDeltaMovement().y,0);
+            if(p==null)return;
+            boolean complete=recovery.tick(true);setHealth(Math.max(1,getMaxHealth()*recovery.fraction()));
+            if(complete){entityData.set(DOWN,false);setNoAi(false);setHealth(getMaxHealth());notifyOwner(p,2,.7f,"message.eternalfriends.recovered",EternalFriends.RECOVER.get());}
+            return;
+        }
+        if(pulseCooldown>0)pulseCooldown--;if(combatCooldown>0)combatCooldown--;
+        if(p==null){pendingLoss=0;setTarget(null);getNavigation().stop();return;}
+        if(pendingLoss>0&&pulseCooldown==0){Resonance.send(p,0,Recovery.pulse(pendingLoss,getMaxHealth()));if(Settings.SOUL_AUDIO.get())p.playNotifySound(EternalFriends.PULSE.get(),SoundSource.PLAYERS,.4f,1);pendingLoss=0;pulseCooldown=12;}
+        if(tickCount%20==0){
+            float fraction=getHealth()/getMaxHealth();int next=Recovery.distress(fraction);
+            if(next>distress){p.displayClientMessage(Component.translatable("message.eternalfriends.distress."+next),true);distress=next;}
+            else if(next<distress&&fraction>=switch(distress){case 3->.13f;case 2->.28f;default->.53f;})distress=next;
+            if(getHealth()<getMaxHealth()&&getTarget()==null)heal(1);
+            if(p.level()==sl&&distanceToSqr(p)<=144&&Settings.AURA.get()){
+                if(progress.level()>=10)p.addEffect(new MobEffectInstance(MobEffects.REGENERATION,45,0,true,false));
+                if(progress.level()>=20)p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST,45,0,true,false));
+                if(progress.level()>=30)p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,45,0,true,false));
+                if(progress.level()>=40)p.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED,45,0,true,false));
+                if(progress.level()>=50)p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,45,0,true,false));
+            }
+            if(!Settings.COMBAT.get()||p.level()!=sl||distanceToSqr(p)>400)setTarget(null);
+            else if(p.getLastHurtByMob() instanceof Monster m && p.tickCount-p.getLastHurtByMobTimestamp()<100 && m.isAlive() && distanceToSqr(m)<144 && canAttack(m) && tickCount%40==0)setTarget(m);
+        }
+    }
+    @Override public boolean doHurtTarget(Entity target){
+        if(!(target instanceof Monster mob)||!canAttack(mob)||ownerPlayer()==null)return false;
+        boolean wasAlive=mob.isAlive();boolean result=super.doHurtTarget(target);
+        if(result&&wasAlive&&mob.isDeadOrDying()&&combatCooldown==0){combatCooldown=100;int gained=progress.award(15);if(gained>0){applyStats();ServerPlayer p=ownerPlayer();if(p!=null){p.sendSystemMessage(Component.translatable("message.eternalfriends.level",progress.level()));if(Settings.SOUL_AUDIO.get())p.playNotifySound(EternalFriends.LEVEL.get(),SoundSource.PLAYERS,.65f,1);}}}
+        return result;
+    }
+    private void applyStats(){getAttribute(Attributes.MAX_HEALTH).setBaseValue(Progression.health(progress.level()));getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(Progression.attack(progress.level()));}
+    public void status(ServerPlayer p){p.displayClientMessage(Component.translatable("message.eternalfriends.status",getName(),progress.level(),progress.xp(),Progression.required(progress.level()),(int)getHealth(),(int)getMaxHealth(),(recovery.remaining()+19)/20),true);}
+    @Override protected InteractionResult mobInteract(Player player,InteractionHand hand){
+        if(!(player instanceof ServerPlayer p))return InteractionResult.sidedSuccess(level().isClientSide);
+        if(!p.getUUID().equals(owner)||!authorized())return InteractionResult.PASS;
+        if(p.isShiftKeyDown()&&!downed()){setStay(!stay);p.displayClientMessage(Component.translatable(stay?"message.eternalfriends.stay":"message.eternalfriends.follow"),true);}else status(p);
+        return InteractionResult.SUCCESS;
+    }
+    @Override public void addAdditionalSaveData(CompoundTag t){super.addAdditionalSaveData(t);if(owner!=null)t.putUUID("Owner",owner);t.putInt("Skin",skin());t.putInt("Level",progress.level());t.putInt("XP",progress.xp());t.putInt("Recovery",recovery.remaining());t.putInt("RecoveryDuration",recovery.duration());t.putLong("Cycle",recovery.cycle());t.putBoolean("Stay",stay);t.putInt("CombatCooldown",combatCooldown);}
+    @Override public void readAdditionalSaveData(CompoundTag t){super.readAdditionalSaveData(t);owner=t.hasUUID("Owner")?t.getUUID("Owner"):null;entityData.set(SKIN,Math.clamp(t.getInt("Skin"),0,11));progress=new Progression(t.getInt("Level"),t.getInt("XP"));recovery=new Recovery(t.getInt("Recovery"),t.getInt("RecoveryDuration"),t.getLong("Cycle"));entityData.set(DOWN,recovery.downed());setNoAi(recovery.downed());stay=t.getBoolean("Stay");combatCooldown=Math.clamp(t.getInt("CombatCooldown"),0,100);applyStats();setHealth(Math.clamp(getHealth(),1,getMaxHealth()));}
+    private final class FollowOwner extends Goal {
+        FollowOwner(){setFlags(java.util.EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        @Override public boolean canUse(){var p=ownerPlayer();return !stay&&!downed()&&authorized()&&p!=null&&p.level()==level()&&distanceToSqr(p)>16;}
+        @Override public boolean canContinueToUse(){var p=ownerPlayer();return !stay&&!downed()&&authorized()&&p!=null&&p.level()==level()&&distanceToSqr(p)>6;}
+        @Override public void tick(){var p=ownerPlayer();if(p!=null&&tickCount%10==0){getLookControl().setLookAt(p,30,30);getNavigation().moveTo(p,1.1);}}
+        @Override public void stop(){getNavigation().stop();}
+    }
+}

@@ -1,0 +1,110 @@
+[
+  {
+    "event": "covenant.summon",
+    "file": "sounds/covenant/summon_1.ogg",
+    "codec": "vorbis",
+    "channels": 1,
+    "duration_seconds": 2.4,
+    "decoded_peak_dbfs": -5.21,
+    "sha256": "191b98037abc1c8c2070d5302618831554782a00ea3015db2881962730a15912",
+    "method": "original deterministic oscillator/noise synthesis",
+    "file_decode": "PASS",
+    "minecraft_playback": "NOT TESTED"
+  },
+  {
+    "event": "soul.pulse",
+    "file": "sounds/soul/pulse_1.ogg",
+    "codec": "vorbis",
+    "channels": 2,
+    "duration_seconds": 0.85,
+    "decoded_peak_dbfs": -5.17,
+    "sha256": "294030db62f3afe4f4324901b49ecffbd818e8b26f9922f81455815f19e145ba",
+    "method": "original deterministic oscillator/noise synthesis",
+    "file_decode": "PASS",
+    "minecraft_playback": "NOT TESTED"
+  },
+  {
+    "event": "soul.pulse",
+    "file": "sounds/soul/pulse_2.ogg",
+    "codec": "vorbis",
+    "channels": 2,
+    "duration_seconds": 0.85,
+    "decoded_peak_dbfs": -5.21,
+    "sha256": "842fc90a80bdf060745c98aabf335fa2ef25cd00974811579d0f2cd403252995",
+    "method": "original deterministic oscillator/noise synthesis",
+    "file_decode": "PASS",
+    "minecraft_playback": "NOT TESTED"
+  },
+  {
+    "event": "soul.pulse",
+    "file": "sounds/soul/pulse_3.ogg",
+    "codec": "vorbis",
+    "channels": 2,
+    "duration_seconds": 0.85,
+    "decoded_peak_dbfs": -5.05,
+    "sha256": "905e0eb00362033e38804c7fc5a0bc4df042cc0d4d43f39665159350d27a9413",
+    "method": "original deterministic oscillator/noise synthesis",
+    "file_decode": "PASS",
+    "minecraft_playback": "NOT TESTED"
+  },
+  {
+    "event": "soul.collapse",
+    "file": "sounds/soul/collapse_1.ogg",
+    "codec": "vorbis",
+    "channels": 2,
+    "duration_seconds": 1.5,
+    "decoded_peak_dbfs": -4.59,
+    "sha256": "173560bb22cb06fa15f1afdecf41819b8db3c1a1458187b0f2e82af4f30b9a53",
+    "method": "original deterministic oscillator/noise synthesis",
+    "file_decode": "PASS",
+    "minecraft_playback": "NOT TESTED"
+  },
+  {
+    "event": "soul.recover",
+    "file": "sounds/soul/recover_1.ogg",
+    "codec": "vorbis",
+    "channels": 2,
+    "duration_seconds": 1.6,
+    "decoded_peak_dbfs": -5.19,
+    "sha256": "e3ab17af0d34d1c78adcb2487852a983aae94d1429f210c212b9332d083d8f26",
+    "method": "original deterministic oscillator/noise synthesis",
+    "file_decode": "PASS",
+    "minecraft_playback": "NOT TESTED"
+  },
+  {
+    "event": "progression.level",
+    "file": "sounds/progression/level_1.ogg",
+    "codec": "vorbis",
+    "channels": 1,
+    "duration_seconds": 1.5,
+    "decoded_peak_dbfs": -5.19,
+    "sha256": "04fd52b321783b3c5ad53225b8087e8cdaa77a5ad8ab129bd454e68a0d58f4c2",
+    "method": "original deterministic oscillator/noise synthesis",
+    "file_decode": "PASS",
+    "minecraft_playback": "NOT TESTED"
+  },
+  {
+    "event": "progression.level",
+    "file": "sounds/progression/level_2.ogg",
+    "codec": "vorbis",
+    "channels": 1,
+    "duration_seconds": 1.5,
+    "decoded_peak_dbfs": -5.15,
+    "sha256": "57497cd489fca234ad0b09019647007c7293ab5cc54fbc9ed0cf0a8e5cc1bf3f",
+    "method": "original deterministic oscillator/noise synthesis",
+    "file_decode": "PASS",
+    "minecraft_playback": "NOT TESTED"
+  },
+  {
+    "event": "progression.level",
+    "file": "sounds/progression/level_3.ogg",
+    "codec": "vorbis",
+    "channels": 1,
+    "duration_seconds": 1.5,
+    "decoded_peak_dbfs": -5.1,
+    "sha256": "8ca0c51fff98be33594908810269b51f39b31e3f756d664898c52bb921b149da",
+    "method": "original deterministic oscillator/noise synthesis",
+    "file_decode": "PASS",
+    "minecraft_playback": "NOT TESTED"
+  }
+]

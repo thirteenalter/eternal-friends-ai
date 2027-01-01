@@ -1,0 +1,20 @@
+{
+  "item.eternalfriends.golden_letter": "Golden Covenant Letter",
+  "item.eternalfriends.covenant_seal": "Eternal Covenant Seal",
+  "entity.eternalfriends.companion": "Eternal Companion",
+  "message.eternalfriends.not_owner": "This covenant does not recognize your soul.",
+  "message.eternalfriends.ledger_unavailable": "Covenants are unavailable. Contact your server administrator.",
+  "message.eternalfriends.unloaded": "Your companion is not loaded. Return to its last location; no duplicate will be summoned.",
+  "message.eternalfriends.no_space": "No suitable space nearby for the covenant.",
+  "message.eternalfriends.summoned": "%s: By the Covenant, I shall walk beside you.",
+  "message.eternalfriends.inventory_full": "Inventory full. Make space and use /eternalfriends recover.",
+  "message.eternalfriends.collapse": "My strength is fading... forgive me.",
+  "message.eternalfriends.recovered": "Our bond is restored. I am ready to continue.",
+  "message.eternalfriends.distress.1": "Your companion is wounded.",
+  "message.eternalfriends.distress.2": "Your soul bond is weakening.",
+  "message.eternalfriends.distress.3": "Critical: your companion needs safety.",
+  "message.eternalfriends.level": "Your companion reached level %s!",
+  "message.eternalfriends.status": "%s | Lv %s | XP %s/%s | HP %s/%s | Recovery: %ss",
+  "message.eternalfriends.stay": "Companion: I will stay here.",
+  "message.eternalfriends.follow": "Companion: I will follow you."
+}
