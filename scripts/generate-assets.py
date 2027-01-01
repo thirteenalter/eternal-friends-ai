@@ -6,32 +6,7 @@ import numpy as np, json, subprocess, hashlib
 ROOT=Path(__file__).resolve().parents[1]; A=ROOT/'src/main/resources/assets/eternalfriends'
 for folder in ('textures/entity','textures/item','models/item','lang','sounds'):(A/folder).mkdir(parents=True,exist_ok=True)
 def box(d,x,y,w,h,c):d.rectangle((x,y,x+w-1,y+h-1),fill=c)
-palettes=[((31,52,87),(73,185,240),(235,194,98),(95,62,35)),((42,33,82),(178,150,255),(202,211,234),(38,32,55)),((100,28,44),(229,71,94),(248,191,92),(57,26,20)),((31,78,111),(142,228,250),(204,238,250),(222,231,238)),((22,78,61),(87,213,151),(238,192,87),(66,42,27)),((35,27,49),(175,89,237),(194,158,230),(29,23,40))]
-def shade(c,k):return tuple(max(0,min(255,round(v*k))) for v in c)
-def cube(d,x,y,w,h,depth,c):
-    box(d,x+depth,y,w,depth,shade(c,1.13));box(d,x+depth+w,y,w,depth,shade(c,.75));
-    for offset,width,factor in [(0,depth,.85),(depth,w,1),(depth+w,depth,.78),(2*depth+w,w,.68)]:box(d,x+offset,y+depth,width,h,shade(c,factor))
-for i in range(12):
-    coat,gem,gold,hair=palettes[i%6];female=i>=6;skin=[(223,181,143),(238,204,170),(192,139,103),(242,210,186),(208,160,125),(174,124,105)][i%6]
-    im=Image.new('RGBA',(64,64));d=ImageDraw.Draw(im)
-    cube(d,0,0,8,8,8,skin);cube(d,16,16,8,12,4,coat);cube(d,40,16,4,12,4,coat);cube(d,32,48,4,12,4,coat);cube(d,0,16,4,12,4,shade(coat,.68));cube(d,16,48,4,12,4,shade(coat,.68))
-    box(d,8,0,8,8,hair);box(d,8,8,8,2,hair);box(d,0,8,8,4 if female else 3,hair);box(d,16,8,8,4 if female else 3,hair);box(d,24,8,8,8,hair)
-    if female:box(d,8,10,1,5,hair);box(d,15,10,1,5,hair)
-    else:box(d,8,10,2,1,hair);box(d,14,10,2,1,hair)
-    box(d,9,11,2,1,(247,241,229));box(d,13,11,2,1,(247,241,229));box(d,10,11,1,1,gem);box(d,13,11,1,1,gem);box(d,11,14,2,1,shade(skin,.7))
-    for x in (32,40,48,56):box(d,x,9,8,1,gold)
-    for x in (40,43,47):box(d,x,7 if x==43 else 8,1,2 if x==43 else 1,gold)
-    box(d,43,8,1,1,gem)
-    # Coat front, embroidery, sash, clasp, back heraldry
-    box(d,20,20,8,1,gold);box(d,20,21,1,11,gold);box(d,27,21,1,11,gold)
-    for j in range(5):box(d,21+j,21+j,1,1,gold)
-    box(d,23,24,2,2,gem);box(d,20,28,8,1,shade(gold,.8));box(d,23,28,2,1,gold)
-    box(d,32,21,8,1,gold);box(d,35,23,2,5,gem);box(d,34,24,4,2,gold)
-    for x,y in ((44,20),(36,52)):
-        box(d,x,y,4,2,gold);box(d,x,y+8,4,1,gold);box(d,x,y+9,4,3,skin)
-    for x,y in ((4,20),(20,52)):
-        box(d,x,y+7,4,5,shade(coat,.42));box(d,x,y+7,4,1,gold)
-    im.save(A/f'textures/entity/royal_{i}.png')
+subprocess.run([__import__('sys').executable, str(ROOT/'scripts/generate-skins.py')],check=True)
 for name in ('golden_letter','covenant_seal'):
     im=Image.new('RGBA',(16,16));d=ImageDraw.Draw(im)
     if name=='golden_letter':

@@ -87,4 +87,24 @@ Revision `0.1.0-alpha`, JDK 21.0.13.1 on Linux. The local fallback used the cach
 | P0-DIST | Package the mod, inspect its contents, compute a checksum, and launch the same artifact on client and dedicated server | Gradle failed before packaging. Runtime evidence above comes from development classes. | BLOCKED |
 | P0-LIVE | Two connected users, LAN, hard interruption, cross-dimension duplicates, chunk unload, mod death-event compatibility, XP abuse and client playback | See the [P0 runtime plan](docs/P0_RUNTIME_TEST_PLAN.md). | NOT TESTED |
 
-Current release gates remain Build Success **BLOCKED**, Runtime Success **BLOCKED** for the distribution JAR, Functional Success **NOT PASSED** beyond the named regressions, and Gameplay Validation **NOT TESTED**.
+At the time of the sandbox run the release gates were Build Success **BLOCKED**, Runtime Success **BLOCKED** for the distribution JAR, Functional Success **NOT PASSED** beyond the named regressions, and Gameplay Validation **NOT TESTED**.
+
+## P0 combat safety follow-up (local source patch)
+- Baseline standalone core suite: PASS, 335464 assertions, seven suites. Baseline asset verification: PASS, 12 skins and nine Vorbis files.
+- Clean Gradle attempt: BLOCKED, UnknownHostException services.gradle.org during wrapper download, before compilation.
+- Patch: require living online same-level owner and same-level target for combat; clear invalid targets before vanilla tick. Existing target API signatures inspected in supplied NeoForge sources.
+- Patched compilation, GameTests and runtime: NOT TESTED. No new distribution JAR.
+
+## Skin revision recheck
+Three consecutive standalone core and asset checks PASS (335464 assertions per run, 12 skins, 9 audio files). Regeneration produced identical SHA-256 for all 12 skins. Clean Gradle build BLOCKED at wrapper network download; Minecraft rendering and combat integration NOT TESTED. Front UV preview inspected; aesthetic quality remains subjective. Existing IDs preserved. No new JAR.
+
+## GeckoLib prototype
+- PASS: standalone core suite 335464 assertions; existing asset verifier; verify-geo.py structural checks (12 textures, 6 geometry layouts). These do not compile or render GeckoLib.
+- BLOCKED: clean Gradle build (DNS failure downloading Gradle); Cloudsmith also not reachable. GeckoLib Java signatures not checked against downloaded binary/source.
+- NOT TESTED: client rendering, animation, dedicated server, equipment rendering, nameplate, gameplay. No new JAR.
+
+## P0 GeckoLib safety patch (2027-01-02)
+- PASS: `bash scripts/test-core.sh`, 335464 assertions / 7 pure Java suites.
+- PASS: `python scripts/verify-assets.py` and `python scripts/verify-geo.py`, 12 geometry textures, 6 layouts, 9 audio files.
+- BLOCKED: `bash gradlew clean build --stacktrace`, exit 1, UnknownHostException services.gradle.org before compilation.
+- NOT TESTED: new owner lifecycle AI gate, recovery pause across dimensions/death, CI changes, client/dedicated rendering and GameTests. Evidence in docs/patch-p0-evidence/.

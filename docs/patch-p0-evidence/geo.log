@@ -1,0 +1,13 @@
+royal_0 25 cubes 8 bones
+royal_1 25 cubes 8 bones
+royal_2 27 cubes 8 bones
+royal_3 27 cubes 8 bones
+royal_4 25 cubes 8 bones
+royal_5 27 cubes 8 bones
+royal_6 27 cubes 8 bones
+royal_7 27 cubes 8 bones
+royal_8 29 cubes 8 bones
+royal_9 29 cubes 8 bones
+royal_10 27 cubes 8 bones
+royal_11 29 cubes 8 bones
+PASS: 12 textures, 6 distinct geometry layouts, animation bone references and UV bounds. No runtime validation.

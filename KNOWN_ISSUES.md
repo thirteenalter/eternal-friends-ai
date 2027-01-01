@@ -1,6 +1,6 @@
 # Known issues / release blockers — 0.1.0-alpha
 
-**Critical:** `javac` compiled the Java sources against cached Minecraft 1.21.1 / NeoForge 21.1.269 artifacts, and the development GameTest server ran the covenant tests. The clean Gradle build is blocked by sandbox socket restrictions before build configuration. This revision has no verified distribution JAR, client run, or connected multiplayer run. Use disposable worlds.
+**Release blocker.** The clean Gradle build on commit `3f9310e` passed. Loading the same distribution JAR in a client and dedicated server, connected multiplayer, and survival gameplay still require validation. Use disposable worlds.
 
 ## Scope and explicit gaps against V2.3
 - Foundation: right-click or sneak-click selects gender and randomizes skin. The selection GUI, custom names, appearance preview and portal sequence are absent. Physical copies of old credentials may remain after rotation. Repeated recovery of the same item is limited to once per second per player.
@@ -14,4 +14,13 @@
 - The standalone and JUnit suites cover domain logic. Development GameTests exercise real NBT, ownership, recovery and the dedicated-side code path with fake server players. Two connected clients, LAN, interrupted process termination, runtime packet isolation, claims and performance remain untested. Use the [P0 runtime matrix](docs/P0_RUNTIME_TEST_PLAN.md) for follow-up.
 
 ## Decisions
-Use the pinned toolchain and the official Gradle 9.2.1 wrapper JAR. The next build gate requires Java 21 in an environment that permits Gradle's local sockets. Use isolated Minecraft worlds to run the runtime and gameplay matrix.
+Use the pinned toolchain and the official Gradle 9.2.1 wrapper JAR. The next runtime gate requires the verified alpha JAR on both client and dedicated server. Use isolated Minecraft worlds to run the runtime and gameplay matrix.
+
+- Unreleased combat safety patch is not yet compiled or runtime tested. GUI and other V2.3 features remain pending.
+
+- Revised skins remain procedural classic-model textures; actual in-game rendering, slim models, emissive layers and advanced animations are not validated or implemented by this revision.
+
+## GeckoLib prototype blockers
+Required GeckoLib 4.7.5 candidate dependency; build and API verification blocked by DNS. Renderer replacement is experimental; equipment rendering and animation transitions, nameplate, head tracking, downed pose and all runtime behavior require verification. Twelve textures use six geometry layouts, not twelve individually sculpted models. No Blockbench project or GUI yet.
+
+- P0 owner lifecycle AI/recovery changes are uncompiled and require real GameTests; NoAI transitions and recovery behavior must be checked with relog, death and dimension changes. Full upstream skill folders are not cached; only reviewed summary notes are included. CI has not run on this patch.
