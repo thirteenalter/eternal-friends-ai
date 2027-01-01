@@ -38,3 +38,9 @@ run/
 **/src/generated/**/.cache/
 repo/
 !**/src/**/repo/
+
+# Local build evidence and output (tracked baseline docs are retained)
+/build-local*.log
+/ci-*.log
+/ci-artifact/
+/.env

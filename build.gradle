@@ -188,11 +188,20 @@ idea {
     }
 }
 
-// Runs the same dependency-free domain tests during normal Gradle check/build.
-sourceSets.test.java.srcDir('tests')
+// Standalone Java main-based tests are not JUnit/TestNG tests.
+// Keep them separate from the standard test source set so test discovery stays enabled.
+sourceSets {
+    coreChecks {
+        java.setSrcDirs(['tests'])
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
 tasks.register('coreTest', JavaExec) {
-    dependsOn tasks.named('testClasses')
-    classpath = sourceSets.test.runtimeClasspath
+    group = 'verification'
+    description = 'Runs the dependency-free core regression suite.'
+    dependsOn tasks.named('coreChecksClasses')
+    classpath = sourceSets.coreChecks.runtimeClasspath
     mainClass = 'com.thirteenalter.eternalfriends.core.CoreTest'
 }
 tasks.named('check') { dependsOn tasks.named('coreTest') }

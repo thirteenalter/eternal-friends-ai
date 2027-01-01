@@ -1,6 +1,6 @@
 # Known issues / release blockers — 0.1.0-alpha
 
-**Critical:** full Java/NeoForge compilation not executed. Gradle bootstrap fails DNS. API verification is partial documentation inspection; signatures, imports, Gradle task configuration, renderer, networking and persistence must be validated by a real compile. No distributable JAR, no Minecraft runtime proof. Do not use on a valued world.
+**Critical:** `javac` compiled the Java sources against the cached Minecraft 1.21.1 / NeoForge 21.1.269 artifacts. The clean Gradle build is blocked by sandbox socket restrictions before build configuration, so this revision has no verified distribution JAR. Minecraft runtime and gameplay still need separate validation. Use disposable worlds.
 
 ## Scope and explicit gaps against V2.3
 - Foundation: source for bound letter/seal and first login; gender/skin randomized by right-click/sneak rather than selection GUI. No custom names, portal, royal animation, appearance preview. Token recovery revokes old credentials logically, but physical copies can remain. Save crashes between player/entity/ledger writes can desynchronize state; no transactional save or orphan repair. Do not claim duplication-proof.
@@ -13,4 +13,4 @@
 - Unit tests only exercise pure domain objects, not NBT, entity AI, client/server class loading, packets, save, claims, concurrency, memory leaks or performance. No coverage percentage or proof of absence of bugs. Test assertions count is not number of independent test cases.
 
 ## Decisions
-Use the supplied pinned toolchain; retain template wrapper. Use vanilla model and procedural textures rather than unverified external animation dependencies. Start with safety-focused alpha scope; omit destructive gameplay instead of implementing unsafe shortcuts. Do not fabricate a JAR or hash. Next quality gate is clean build on an internet-enabled Java 21 environment; then isolated runtime/client/dedicated tests and regression.
+Use the pinned toolchain and the official Gradle 9.2.1 wrapper JAR. The next build gate requires Java 21 in an environment that permits Gradle's local sockets. Use isolated Minecraft worlds to run the runtime and gameplay matrix.

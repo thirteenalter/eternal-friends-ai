@@ -16,7 +16,7 @@ Environment: OpenJDK/Javac 21.0.12.1, Linux container; exact tool versions in `d
 | A02 | same | All existing sound refs and actual Vorbis decode valid, non-silent, non-clipping | 9 files pass; 3 pulse and 3 level variants | PASS | same, docs/audio-manifest.json |
 | G00 | ./gradlew --no-daemon clean build (twice) | Gradle bootstraps and builds | exit 1, UnknownHostException services.gradle.org before compilation | BLOCKED | docs/build-initial.log, docs/build-final.log |
 
-Total: 335,464 pure-domain assertions in seven suites; two asset validation groups. Does not imply integration or 100% code coverage. No NeoForge classes were compiled. `javac --release 21 -Xlint:all -Werror` compiled only core/test classes.
+Total: 335,464 pure-domain assertions in seven suites; two asset validation groups. Does not imply integration or 100% code coverage. No NeoForge classes were compiled in the original container run. `javac --release 21 -Xlint:all -Werror` compiled only core/test classes.
 
 ## Mandatory remaining matrix (all NOT TESTED except where marked BLOCKED)
 Use a newly created test world and matching JAR checksum. Record exact result and logs separately. The steps describe intended outcomes, not actual observations.
@@ -40,9 +40,31 @@ Use a newly created test world and matching JAR checksum. Record exact result an
 | F15 | Minecraft GameTest | Automated runtime regression | BLOCKED — Gradle bootstrap; no registered GameTests authored |
 
 ## Four release gates
-1. Build Success: BLOCKED. No distribution artifact or SHA-256 JAR checksum.
+1. Build Success: BLOCKED for the corrected snapshot in this environment. The prior user-side full build failed at test discovery. No verified distribution artifact or SHA-256 JAR checksum is included.
 2. Runtime Success: BLOCKED. No client or dedicated launch using this mod.
 3. Functional Success: NOT PASSED. Pure-domain + static assets pass; in-game functionality NOT TESTED, many features not implemented.
 4. Gameplay Validation: NOT TESTED. Do not use in main save.
 
 No gate passed as a complete release gate. This report is not a production-ready certification.
+
+## Subsequent user-side build evidence (before source-set fix)
+User-provided Gradle log: compileJava, jar, compileTestJava and coreTest ran successfully; all 335464 assertions across seven suites passed. The standard Gradle test task failed because it did not discover framework-based tests. Full build gate FAIL for that attempt. The coreChecks source-set fix and GitHub Actions workflow included in this revision have not been executed through Gradle/GitHub Actions in this environment. No runtime or gameplay evidence has been added. The historical container results above remain unchanged.
+
+## Repository-ready snapshot recheck
+- `bash scripts/test-core.sh`: PASS, 335464 assertions, seven suites (`docs/core-test-recheck.log`).
+- `python scripts/verify-assets.py`: PASS, both groups (`docs/asset-test-recheck.log`).
+- `./gradlew --no-daemon clean build --stacktrace --console=plain`: BLOCKED, exit 1, DNS at wrapper download (`docs/build-recheck.log`, `docs/build-recheck.exit`).
+- GitHub Actions: NOT TESTED, no repository write access / workflow run.
+
+## P0 CI audit and build repair
+
+The latest GitHub run at inspection was [Build #1](https://github.com/thirteenalter/eternal-friends-ai/actions/runs/53200888313) on `main` at `66f1f2776f776fc775d0df0251720368cb729e3c`. The supplied workspace already contained the source-set correction and a different workflow. On Linux and OpenJDK 21.0.13.1, the following checks were executed.
+
+| ID | Check | Actual | Status |
+|---|---|---|---|
+| CI01 | Inspect latest GitHub Actions job | `Build with Gradle` failed with exit 1. The public job page requires sign-in for console output and both REST log endpoints returned HTTP 403. The tracked `build-local.log` in `66f1f27` independently records a Gradle `:test` discovery failure with the same source-set configuration. The exact CI stack trace is unavailable. | FAIL (job), BLOCKED (console logs) |
+| CI02 | `bash scripts/test-core.sh` | 335,464 assertions passed across seven suites. | PASS |
+| CI03 | `python scripts/verify-assets.py` | Both checks passed. Nine Vorbis tracks decoded without clipping. | PASS (static assets) |
+| CI04 | Wrapper hash against Gradle releases and `./gradlew --version` | The original bootstrap JAR matched Gradle 8.14.x. The replacement JAR matches Gradle's published 9.2.1 wrapper hash `423cb469ccc0ecc31f0e4e1c309976198ccb734cdcbb7029d4bda0f18f57e8d9`. The wrapper launched Gradle 9.2.1. | PASS |
+| CI05 | `./gradlew clean build --stacktrace --console=plain` with a writable copy of the Gradle cache | Exit 1 before build configuration. `FileLockContentionHandler` could not determine a wildcard IP because `NetworkInterface.getNetworkInterfaces` failed with `Socket creation failed: Operation not permitted`. CI on this revision, Gradle discovery, packaging and checksum are unverified. | BLOCKED |
+| CI06 | `javac --release 21 -Xlint:deprecation` against the cached NeoForm 1.21.1 classes patched by NeoForge 21.1.269, plus their dependencies | All main sources compiled. Reported deprecations are `EventBusSubscriber.Bus.MOD` and `hasChunkAt(BlockPos)`. This check covers Java API linkage at compile time. | PASS |

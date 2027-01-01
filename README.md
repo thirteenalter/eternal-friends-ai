@@ -1,6 +1,6 @@
 # Eternal Friends AI — 0.1.0-alpha (SOURCE ONLY / UNVERIFIED)
 
-**Bukan mod siap dimainkan.** Project ini adalah implementasi awal dari Master Prompt V2.3, bukan pemenuhan semua fitur. Full build terblokir pada unduhan Gradle (DNS). Jangan menempatkan ZIP ini pada folder `mods`. Tidak ada JAR distribusi. Jangan gunakan pada world utama.
+**Build alpha untuk pengembangan.** Snapshot ini memisahkan suite Java mandiri ke source set `coreChecks` agar task `test` bisa menjalankan discovery reguler. Kompilasi `javac` dengan API target lulus. Clean build Gradle masih terblokir oleh pembatasan socket di sandbox. Gunakan world uji yang terpisah untuk validasi.
 
 ## Target yang dipertahankan dari template pengguna
 - Minecraft Java Edition 1.21.1, NeoForge 21.1.269 (metadata menerima >=21.1.269, <21.2), Java 21.
@@ -40,3 +40,6 @@ Aset original procedural: 12 skin (64×64), 2 item texture (surat 6 frame), 9 Vo
 
 ## Licenses
 Metadata memakai All Rights Reserved sesuai template. Template license disimpan di `TEMPLATE_LICENSE.txt`. Minecraft/NeoForge/Gradle tidak dipaketkan di mod source selain wrapper resmi dari ZIP pengguna. Tidak ada aset Minecraft yang disalin; renderer memakai model vanilla yang tersedia saat runtime. Python libraries/FFmpeg hanya alat produksi, tidak disertakan. Lihat docs/DEPENDENCIES.md.
+
+## GitHub CI
+The workflow `.github/workflows/build.yml` runs on pushes, PRs and manual dispatch. It validates existing assets, runs `clean build` with `coreTest`, and inspects the alpha JAR before computing its checksum and uploading it. The first GitHub run failed on the earlier workflow. See `TEST_REPORT.md` for its status and local verification.
