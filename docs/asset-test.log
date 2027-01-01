@@ -1,0 +1,3 @@
+PASS A01: 6 resource JSON files parsed; 12 distinct 64x64 skins; item textures and models; 17 matching translation keys.
+PASS A02: 9 real Vorbis files decoded, hashes and event references validated; non-silent, finite, no clipping. Runtime NOT TESTED.
+exit=0

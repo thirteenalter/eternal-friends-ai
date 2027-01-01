@@ -1,0 +1,19 @@
+{
+  "item.eternalfriends.golden_letter": "Surat Perjanjian Emas",
+  "item.eternalfriends.covenant_seal": "Segel Perjanjian Abadi",
+  "entity.eternalfriends.companion": "Pendamping Abadi",
+  "message.eternalfriends.not_owner": "Perjanjian ini tidak mengenali jiwamu.",
+  "message.eternalfriends.unloaded": "Pendamping belum dimuat. Kembali ke lokasi terakhirnya; tidak ada pendamping duplikat yang dipanggil.",
+  "message.eternalfriends.no_space": "Tidak ada ruang yang sesuai di sekitar sini.",
+  "message.eternalfriends.summoned": "%s: Demi perjanjian, aku akan berjalan bersamamu.",
+  "message.eternalfriends.inventory_full": "Inventaris penuh. Kosongkan slot lalu gunakan /eternalfriends recover.",
+  "message.eternalfriends.collapse": "Maaf... kekuatanku belum cukup...",
+  "message.eternalfriends.recovered": "Ikatan kita kembali pulih. Aku siap melanjutkan perjalanan.",
+  "message.eternalfriends.distress.1": "Pendampingmu terluka.",
+  "message.eternalfriends.distress.2": "Ikatan jiwa kita mulai melemah...",
+  "message.eternalfriends.distress.3": "Kritis: pendampingmu harus mencari tempat aman.",
+  "message.eternalfriends.level": "Pendampingmu mencapai level %s!",
+  "message.eternalfriends.status": "%s | Lv %s | EXP %s/%s | HP %s/%s | Pemulihan: %s detik",
+  "message.eternalfriends.stay": "Pendamping: Aku akan menunggu di sini.",
+  "message.eternalfriends.follow": "Pendamping: Aku akan mengikutimu."
+}

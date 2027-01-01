@@ -1,0 +1,9 @@
+PASS P01 all 200 levels, stats, XP thresholds and 20 unlock thresholds (2797 assertions)
+PASS P02 bounds, malformed saves, overflow and multi-level (8 assertions)
+PASS P03 seeded randomized independent cumulative XP oracle and restore (108000 assertions)
+PASS R01 recovery boundaries, pause, restore and one event per cycle (224628 assertions)
+PASS R02 malformed recovery saves and edge durations (5 assertions)
+PASS S01 finite pulse and exact distress thresholds (14 assertions)
+PASS B01 owner credentials, rotation, uniqueness and restore (12 assertions)
+TOTAL PASS: 335464 assertions across 7 suites. Pure Java only; no Minecraft integration executed.
+exit=0

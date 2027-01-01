@@ -1,0 +1,31 @@
+{
+  "covenant.summon": {
+    "sounds": [
+      "eternalfriends:covenant/summon_1"
+    ]
+  },
+  "soul.pulse": {
+    "sounds": [
+      "eternalfriends:soul/pulse_1",
+      "eternalfriends:soul/pulse_2",
+      "eternalfriends:soul/pulse_3"
+    ]
+  },
+  "soul.collapse": {
+    "sounds": [
+      "eternalfriends:soul/collapse_1"
+    ]
+  },
+  "soul.recover": {
+    "sounds": [
+      "eternalfriends:soul/recover_1"
+    ]
+  },
+  "progression.level": {
+    "sounds": [
+      "eternalfriends:progression/level_1",
+      "eternalfriends:progression/level_2",
+      "eternalfriends:progression/level_3"
+    ]
+  }
+}
