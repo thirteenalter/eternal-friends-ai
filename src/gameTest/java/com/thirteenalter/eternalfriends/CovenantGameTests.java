@@ -1,0 +1,225 @@
+package com.thirteenalter.eternalfriends;
+
+import com.mojang.authlib.GameProfile;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.UUID;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder(EternalFriends.ID)
+@PrefixGameTestTemplate(false)
+public final class CovenantGameTests {
+    @GameTest(template = "covenant_test")
+    public static void rejectsStolenAndReplayedCovenants(GameTestHelper helper) throws CommandSyntaxException {
+        ServerPlayer owner = newPlayer(helper, "covenant_owner");
+        ServerPlayer other = newPlayer(helper, "covenant_other");
+        CovenantData data = CovenantData.get(helper.getLevel().getServer());
+
+        for (int slot = 0; slot < other.getInventory().items.size(); slot++) {
+            other.getInventory().setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
+        }
+        login(other);
+        helper.assertTrue(data.credential(other.getUUID()) == null, "Full inventory must not register a credential");
+        helper.assertValueEqual(recover(other), 0, "Full inventory recovery result");
+        other.getInventory().clearContent();
+        login(other);
+        login(owner);
+        UUID token = data.credential(owner.getUUID());
+        login(owner);
+        helper.assertValueEqual(data.credential(owner.getUUID()), token, "Relog credential");
+        helper.assertTrue(owner.getInventory().getItem(1).isEmpty(), "Second login issued another letter");
+
+        ItemStack firstLetter = owner.getMainHandItem().copy();
+        ItemStack otherLetter = other.getMainHandItem().copy();
+        other.setItemInHand(InteractionHand.MAIN_HAND, firstLetter.copy());
+        helper.assertTrue(useLetter(other) == InteractionResult.FAIL, "A stolen letter was accepted");
+        helper.assertTrue(data.companion(other.getUUID()) == null, "Thief acquired a companion");
+        other.setItemInHand(InteractionHand.MAIN_HAND, otherLetter);
+
+        Consumer<EntityJoinLevelEvent> rejectOwnerCompanion = event -> {
+            if (event.getEntity() instanceof Companion companion && owner.getUUID().equals(companion.ownerId())) {
+                event.setCanceled(true);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(rejectOwnerCompanion);
+        try {
+            helper.assertTrue(useLetter(owner) == InteractionResult.FAIL, "Canceled spawn succeeded");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(rejectOwnerCompanion);
+        }
+        helper.assertTrue(data.companion(owner.getUUID()) == null, "Canceled spawn left a reservation");
+        helper.assertTrue(CovenantItem.belongs(owner.getMainHandItem(), owner.getUUID(), data),
+                "Canceled spawn revoked the player's letter");
+
+        helper.assertTrue(useLetter(owner).consumesAction(), "Owner could not retry the summon");
+        UUID companionId = data.companion(owner.getUUID());
+        helper.assertTrue(companionId != null, "Successful summon did not bind");
+        helper.assertTrue(owner.getMainHandItem().is(EternalFriends.SEAL.get()), "Summon did not replace letter with seal");
+        helper.assertTrue(useLetter(other).consumesAction(), "Second owner could not summon");
+        helper.assertTrue(!companionId.equals(data.companion(other.getUUID())), "Owners share a companion");
+        Companion companion = data.loaded(helper.getLevel().getServer(), owner.getUUID());
+        helper.assertTrue(companion != null, "Owner's entity not loaded");
+        helper.assertTrue(companion.mobInteract(other, InteractionHand.MAIN_HAND) == InteractionResult.PASS,
+                "Another owner controlled the companion directly");
+        owner.setItemInHand(InteractionHand.MAIN_HAND, firstLetter.copy());
+        helper.assertTrue(useLetter(owner).consumesAction(), "The owner's existing letter did not convert");
+        helper.assertTrue(data.loaded(helper.getLevel().getServer(), owner.getUUID()) == companion,
+                "A repeated summon replaced the original companion");
+        helper.assertValueEqual(recover(owner), 0, "Recover while already holding the seal");
+
+        owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        helper.assertValueEqual(recover(owner), 1, "Lost seal recovery");
+        helper.assertTrue(!data.authorized(owner.getUUID(), token), "Old token still valid after rotation");
+        helper.assertTrue(other.getMainHandItem().is(EternalFriends.SEAL.get()), "Rotation changed the other owner's item");
+        owner.setItemInHand(InteractionHand.MAIN_HAND, firstLetter);
+        helper.assertTrue(useLetter(owner) == InteractionResult.FAIL, "Replayed letter was accepted");
+        helper.assertValueEqual(data.companion(owner.getUUID()), companionId, "Companion after credential rotation");
+        helper.succeed();
+    }
+
+    @GameTest(template = "covenant_test", timeoutTicks = 20)
+    public static void preservesDownedIdentityWithoutRespawningMissingEntity(GameTestHelper helper) {
+        ServerPlayer owner = newPlayer(helper, "downed_owner");
+        login(owner);
+        ItemStack letter = owner.getMainHandItem().copy();
+        helper.assertTrue(useLetter(owner).consumesAction(), "Initial summon failed");
+        var level = helper.getLevel();
+        CovenantData data = CovenantData.get(level.getServer());
+        Companion original = data.loaded(level.getServer(), owner.getUUID());
+        helper.assertTrue(original != null, "Canonical companion missing");
+        original.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+        helper.assertTrue(!original.hurt(level.damageSources().playerAttack(owner), 1000), "Player damage was accepted");
+        Consumer<LivingIncomingDamageEvent> cancelDamage = event -> {
+            if (event.getEntity() == original) {
+                event.setCanceled(true);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(cancelDamage);
+        try {
+            original.hurt(level.damageSources().generic(), 1000);
+            helper.assertTrue(!original.downed() && original.getHealth() == original.getMaxHealth(),
+                    "Canceled damage changed health or recovery");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(cancelDamage);
+        }
+        original.hurt(level.damageSources().generic(), 1000);
+        helper.assertTrue(original.downed() && original.getHealth() == 1, "Fatal damage did not collapse companion");
+        helper.assertTrue(!original.hurt(level.damageSources().generic(), 1000), "Downed companion took damage again");
+        CompoundTag before = original.saveWithoutId(new CompoundTag());
+        original.discard();
+
+        owner.setItemInHand(InteractionHand.MAIN_HAND, letter);
+        helper.assertTrue(useLetter(owner) == InteractionResult.FAIL, "Missing companion was replaced");
+        helper.assertValueEqual(data.companion(owner.getUUID()), original.getUUID(), "Missing companion reservation");
+
+        Companion restored = EternalFriends.COMPANION.get().create(level);
+        helper.assertTrue(restored != null, "Could not construct entity for NBT reload");
+        restored.load(before);
+        helper.assertTrue(level.addFreshEntity(restored), "Failed to reload saved companion");
+        helper.assertTrue(data.loaded(level.getServer(), owner.getUUID()) == restored, "Reloaded identity did not match");
+        helper.assertValueEqual(restored.skin(), original.skin(), "Persisted skin");
+        helper.assertValueEqual(restored.getName(), original.getName(), "Persisted name");
+        helper.assertTrue(restored.getMainHandItem().is(Items.IRON_SWORD), "Equipment was lost during recovery");
+        helper.assertTrue(restored.downed(), "Downed state was lost");
+        helper.runAfterDelay(5, () -> {
+            CompoundTag after = restored.saveWithoutId(new CompoundTag());
+            helper.assertValueEqual(after.getInt("Recovery"), before.getInt("Recovery"), "Offline recovery timer");
+            helper.assertValueEqual(after.getLong("Cycle"), before.getLong("Cycle"), "Collapse cycle");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "covenant_test")
+    public static void readsLegacyLedgerAndPersistsReservationBeforePublication(GameTestHelper helper) throws IOException {
+        Path directory = Files.createTempDirectory("eternalfriends-ledger-test");
+        Path file = directory.resolve("ledger.dat");
+        try {
+            UUID owner = UUID.randomUUID();
+            UUID oldToken = UUID.randomUUID();
+            UUID newToken = UUID.randomUUID();
+            UUID companion = UUID.randomUUID();
+            CompoundTag legacy = new CompoundTag();
+            CompoundTag credentials = new CompoundTag();
+            credentials.putUUID(owner.toString(), oldToken);
+            legacy.put("Credentials", credentials);
+            legacy.put("Bonds", new CompoundTag());
+
+            CovenantData data = CovenantData.load(file, legacy);
+            helper.assertTrue(data.authorized(owner, oldToken), "Legacy owner and credential failed to load");
+            helper.assertTrue(data.reserve(owner, companion), "Could not persist summon reservation");
+            CovenantData reloaded = CovenantData.load(file, readLedger(file));
+            helper.assertValueEqual(reloaded.companion(owner), companion, "Reservation immediately after write");
+            helper.assertTrue(!reloaded.reserve(owner, UUID.randomUUID()), "Interrupted summon permitted a second UUID");
+            helper.assertTrue(!reloaded.releaseRejectedSpawn(owner, UUID.randomUUID()), "Unrelated UUID released reservation");
+            helper.assertTrue(reloaded.issue(owner, newToken), "Could not persist credential rotation");
+            reloaded = CovenantData.load(file, readLedger(file));
+            helper.assertTrue(reloaded.authorized(owner, newToken) && !reloaded.authorized(owner, oldToken),
+                    "Credential rotation did not survive reload");
+            helper.assertValueEqual(reloaded.companion(owner), companion, "Rotation replaced companion");
+
+            byte[] original = Files.readAllBytes(file);
+            CompoundTag corrupt = readLedger(file);
+            corrupt.getCompound("Bonds").putUUID("not-an-owner", UUID.randomUUID());
+            CovenantData disabled = CovenantData.load(file, corrupt);
+            helper.assertTrue(!disabled.available() && !disabled.issue(owner, oldToken), "Corrupt ledger accepted a write");
+            CompoundTag unknownVersion = readLedger(file);
+            unknownVersion.putInt("SchemaVersion", Integer.MAX_VALUE);
+            helper.assertTrue(!CovenantData.load(file, unknownVersion).available(), "Unknown schema was accepted");
+            helper.assertTrue(!CovenantData.createIfMissing(file).available(), "Failed read recreated an existing ledger");
+            helper.assertTrue(Arrays.equals(original, Files.readAllBytes(file)), "Rejected writes altered the save");
+
+            CovenantData unwritable = CovenantData.createIfMissing(directory.resolve("missing").resolve("ledger.dat"));
+            helper.assertTrue(!unwritable.issue(owner, newToken) && !unwritable.available(), "Write failure left covenant active");
+        } finally {
+            Files.deleteIfExists(file);
+            Files.deleteIfExists(directory);
+        }
+        helper.succeed();
+    }
+
+    private static CompoundTag readLedger(Path file) throws IOException {
+        return NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()).getCompound("data");
+    }
+
+    private static ServerPlayer newPlayer(GameTestHelper helper, String name) {
+        var player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), name));
+        Vec3 position = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3, 1, 3)));
+        player.moveTo(position.x, position.y, position.z, 0, 0);
+        return player;
+    }
+
+    private static void login(ServerPlayer player) {
+        NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(player));
+    }
+
+    private static int recover(ServerPlayer player) throws CommandSyntaxException {
+        return player.server.getCommands().getDispatcher().execute("eternalfriends recover", player.createCommandSourceStack());
+    }
+
+    private static InteractionResult useLetter(ServerPlayer player) {
+        return EternalFriends.LETTER.get().use(player.level(), player, InteractionHand.MAIN_HAND).getResult();
+    }
+}

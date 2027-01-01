@@ -50,7 +50,10 @@ public final class Companion extends PathfinderMob {
         setCustomName(Component.literal(names[skin]));setCustomNameVisible(true);setHealth(getMaxHealth());
     }
     private ServerPlayer ownerPlayer(){return owner!=null&&level() instanceof ServerLevel sl?sl.getServer().getPlayerList().getPlayer(owner):null;}
-    private boolean authorized(){return owner!=null&&level() instanceof ServerLevel sl&&getUUID().equals(CovenantData.get(sl.getServer()).companion(owner));}
+    private boolean authorized(){
+        return owner != null && level() instanceof ServerLevel sl
+                && CovenantData.get(sl.getServer()).loaded(sl.getServer(), owner) == this;
+    }
     @Override public boolean removeWhenFarAway(double distance){return false;}
     @Override public boolean canAttack(LivingEntity target){return target instanceof Monster && !downed() && authorized() && Settings.COMBAT.get() && super.canAttack(target);}
     @Override public boolean hurt(DamageSource source,float amount){

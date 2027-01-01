@@ -1,5 +1,5 @@
 # Build dependencies and references
-Pinned from the user's generator: Minecraft 1.21.1; NeoForge 21.1.269; Gradle wrapper 9.2.1; ModDevGradle 2.0.152; Parchment 2024.11.17 (MC 1.21.1); JDK 21. No extra mod dependencies added. Build could not fetch artifacts, so resolved dependency tree and transitive license audit are not available.
+Target versions are Minecraft 1.21.1, NeoForge 21.1.269, Gradle wrapper 9.2.1, ModDevGradle 2.0.152, Parchment 2024.11.17 for Minecraft 1.21.1, and JDK 21. The regression suite uses JUnit Jupiter 5.11.4 (EPL-2.0) only for tests. Target APIs were checked in the cached NeoForm and NeoForge sources and compiled classes. A fresh Gradle dependency resolution and the transitive license audit remain pending.
 
 References consulted for selected APIs (not proof of exact 21.1.269 compilation):
 - https://docs.neoforged.net/docs/1.21.1/items/

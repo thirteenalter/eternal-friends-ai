@@ -21,7 +21,7 @@ $LASTEXITCODE
 
 Jika exit code bukan 0, **jangan gunakan file dari build/libs**. Kirim `build-local.log` dan versi Java untuk diagnosis. Jika sukses, output yang diharapkan: `build/libs/eternalfriends-0.1.0-alpha-mc1.21.1-neoforge.jar`. Nama tersebut adalah konfigurasi target, bukan file yang telah dihasilkan. Jalankan `Get-FileHash .\build\libs\eternalfriends-0.1.0-alpha-mc1.21.1-neoforge.jar -Algorithm SHA256` setelah build sukses.
 
-Linux/macOS: `./scripts/test-core.sh`, `./gradlew --no-daemon clean build --stacktrace`, `sha256sum build/libs/*.jar` (macOS: `shasum -a 256`).
+Linux/macOS: `bash scripts/test-core.sh`, `./gradlew clean build --stacktrace`, lalu `./gradlew runGameTestServer --stacktrace`. Gradle menjalankan JUnit dan suite inti saat build. GameTest memakai world khusus di `run/gametest`. Setelah validasi berhasil, periksa isi JAR dan jalankan `sha256sum build/libs/*.jar` (macOS: `shasum -a 256`).
 
 ## Jika build berhasil: smoke test (belum dilakukan)
 1. Buat instance baru Minecraft 1.21.1 NeoForge 21.1.269 + Java 21. Jangan gunakan save utama. Pasang JAR hasil build pada `mods` client. Untuk server, pasang JAR yang sama pada server NeoForge dan semua client. Jangan menginstal source ZIP.
@@ -42,4 +42,4 @@ Aset original procedural: 12 skin (64×64), 2 item texture (surat 6 frame), 9 Vo
 Metadata memakai All Rights Reserved sesuai template. Template license disimpan di `TEMPLATE_LICENSE.txt`. Minecraft/NeoForge/Gradle tidak dipaketkan di mod source selain wrapper resmi dari ZIP pengguna. Tidak ada aset Minecraft yang disalin; renderer memakai model vanilla yang tersedia saat runtime. Python libraries/FFmpeg hanya alat produksi, tidak disertakan. Lihat docs/DEPENDENCIES.md.
 
 ## GitHub CI
-The workflow `.github/workflows/build.yml` runs on pushes, PRs and manual dispatch. It validates existing assets, runs `clean build` with `coreTest`, and inspects the alpha JAR before computing its checksum and uploading it. The first GitHub run failed on the earlier workflow. See `TEST_REPORT.md` for its status and local verification.
+The workflow `.github/workflows/build.yml` validates existing assets, runs the clean build and GameTests, and inspects the alpha JAR before computing its checksum and uploading it. The first GitHub run failed on the earlier workflow. See `TEST_REPORT.md` for evidence and the [P0 runtime plan](docs/P0_RUNTIME_TEST_PLAN.md) for verifying the packaged mod.

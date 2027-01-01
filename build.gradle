@@ -26,7 +26,14 @@ sourceSets.main.resources {
 }
 
 repositories {
-    // Add here additional repositories if required by some of the dependencies below.
+    mavenCentral()
+}
+
+sourceSets {
+    gameTest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
 }
 
 base {
@@ -43,6 +50,16 @@ neoForge {
     parchment {
         mappingsVersion = project.parchment_mappings_version
         minecraftVersion = project.parchment_minecraft_version
+    }
+
+    addModdingDependenciesTo(sourceSets.gameTest)
+    def productionMod = mods.create(project.mod_id) {
+        sourceSet(sourceSets.main)
+    }
+    // In this run only, load the fixtures as part of the mod's development source roots.
+    def gameTestMod = mods.create("${project.mod_id}_gametest") {
+        sourceSet(sourceSets.main)
+        sourceSet(sourceSets.gameTest)
     }
 
     // This line is optional. Access Transformers are automatically detected
@@ -68,6 +85,9 @@ neoForge {
         // The gametest system is also enabled by default for other run configs under the /test command.
         gameTestServer {
             type = "gameTestServer"
+            sourceSet.set(sourceSets.gameTest)
+            gameDirectory.set(project.layout.projectDirectory.dir('run/gametest'))
+            loadedMods.set([gameTestMod])
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -81,7 +101,10 @@ neoForge {
         }
 
         // applies to all the run configs above
-        configureEach {
+        configureEach { run ->
+            if (run.name != 'gameTestServer') {
+                run.loadedMods.set([productionMod])
+            }
             // Recommended logging data for a userdev environment
             // The markers can be added/remove as needed separated by commas.
             // "SCAN": For mods scan.
@@ -96,14 +119,6 @@ neoForge {
         }
     }
 
-    mods {
-        // define mod <-> source bindings
-        // these are used to tell the game which sources are for which mod
-        // multi mod projects should define one per mod
-        "${mod_id}" {
-            sourceSet(sourceSets.main)
-        }
-    }
 }
 
 // Sets up a dependency configuration called 'localRuntime'.
@@ -115,6 +130,9 @@ configurations {
 }
 
 dependencies {
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
     // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
@@ -204,7 +222,12 @@ tasks.register('coreTest', JavaExec) {
     classpath = sourceSets.coreChecks.runtimeClasspath
     mainClass = 'com.thirteenalter.eternalfriends.core.CoreTest'
 }
-tasks.named('check') { dependsOn tasks.named('coreTest') }
+tasks.named('test', Test) {
+    useJUnitPlatform()
+}
+tasks.named('check') {
+    dependsOn tasks.named('coreTest'), tasks.named('gameTestClasses')
+}
 
 tasks.named('jar') {
     archiveFileName = "${mod_id}-${mod_version}-mc${minecraft_version}-neoforge.jar"

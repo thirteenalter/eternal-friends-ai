@@ -36,6 +36,12 @@ jobs:
           chmod +x gradlew
           ./gradlew clean build --build-cache --stacktrace --console=plain 2>&1 | tee ci-build.log
           grep -F 'TOTAL PASS:' ci-build.log
+      - name: Run Minecraft GameTests
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew runGameTestServer --stacktrace --console=plain 2>&1 | tee ci-gametest.log
+          grep -E 'All [1-9][0-9]* required tests passed' ci-gametest.log
       - name: Inspect distribution and compute checksum
         shell: bash
         run: |
@@ -59,7 +65,7 @@ jobs:
           fi
           sha256sum ./*.jar > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
-          printf 'Alpha build; Minecraft client/server and gameplay not tested by this workflow.\nCommit: %s\n' "$GITHUB_SHA" > STATUS.txt
+          printf 'Alpha build. Development GameTests ran. The packaged JAR and gameplay require runtime validation.\nCommit: %s\n' "$GITHUB_SHA" > STATUS.txt
       - name: Upload alpha JAR (only on success)
         uses: actions/upload-artifact@v4
         with:
@@ -75,6 +81,8 @@ jobs:
           path: |
             ci-build.log
             ci-assets.log
+            ci-gametest.log
             build/reports/
+            run/gametest/logs/
           if-no-files-found: warn
           retention-days: 14

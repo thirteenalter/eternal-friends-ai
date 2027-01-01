@@ -3,6 +3,7 @@
   "item.eternalfriends.covenant_seal": "Eternal Covenant Seal",
   "entity.eternalfriends.companion": "Eternal Companion",
   "message.eternalfriends.not_owner": "This covenant does not recognize your soul.",
+  "message.eternalfriends.ledger_unavailable": "Covenants are unavailable. Contact your server administrator.",
   "message.eternalfriends.unloaded": "Your companion is not loaded. Return to its last location; no duplicate will be summoned.",
   "message.eternalfriends.no_space": "No suitable space nearby for the covenant.",
   "message.eternalfriends.summoned": "%s: By the Covenant, I shall walk beside you.",

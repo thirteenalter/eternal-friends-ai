@@ -68,3 +68,23 @@ The latest GitHub run at inspection was [Build #1](https://github.com/thirteenal
 | CI04 | Wrapper hash against Gradle releases and `./gradlew --version` | The original bootstrap JAR matched Gradle 8.14.x. The replacement JAR matches Gradle's published 9.2.1 wrapper hash `423cb469ccc0ecc31f0e4e1c309976198ccb734cdcbb7029d4bda0f18f57e8d9`. The wrapper launched Gradle 9.2.1. | PASS |
 | CI05 | `./gradlew clean build --stacktrace --console=plain` with a writable copy of the Gradle cache | Exit 1 before build configuration. `FileLockContentionHandler` could not determine a wildcard IP because `NetworkInterface.getNetworkInterfaces` failed with `Socket creation failed: Operation not permitted`. CI on this revision, Gradle discovery, packaging and checksum are unverified. | BLOCKED |
 | CI06 | `javac --release 21 -Xlint:deprecation` against the cached NeoForm 1.21.1 classes patched by NeoForge 21.1.269, plus their dependencies | All main sources compiled. Reported deprecations are `EventBusSubscriber.Bus.MOD` and `hasChunkAt(BlockPos)`. This check covers Java API linkage at compile time. | PASS |
+
+## P0 covenant verification
+
+Revision `0.1.0-alpha`, JDK 21.0.13.1 on Linux. The local fallback used the cached NeoForm/NeoForge 21.1.269 artifacts, JUnit Platform Console 1.11.4, and the loader's `forgeserverdev` GameTest launch configuration in a disposable world. The same sources are wired to `./gradlew runGameTestServer` in the repository. See [sanitized output](docs/p0-validation.log).
+
+| ID | Check | Expected and actual result | Status |
+|---|---|---|---|
+| P0-BUILD | `./gradlew clean build --stacktrace --console=plain` | Gradle attempted to initialize with a writable cache. Exit 1 in `FileLockContentionHandler` due to socket creation restrictions before task configuration. | BLOCKED |
+| P0-API | `javac --release 21 -Xlint:deprecation` on main, JUnit and GameTest sources against target artifacts | Compiled successfully with both observed API deprecations resolved. ModDevGradle 2.0.152 source was used to check the GameTest source set and run configuration API. | PASS |
+| P0-CORE | `bash scripts/test-core.sh` | All 335,464 assertions in seven suites passed. | PASS |
+| P0-ASSET | `python scripts/verify-assets.py` | 18 matching translations, 12 distinct skins, two item models and nine decoded Vorbis files passed static checks. | PASS |
+| P0-JUNIT | JUnit Platform Console with the standard test sources | Two regression tests passed for reservation isolation, checked release, identity retention and token rotation. Gradle's `test` execution is blocked as reported above. | PASS |
+| P0-GT1 | `rejectsStolenAndReplayedCovenants` | Full inventory, repeat login, two fake server owners, stolen letters, another owner's direct interaction, canceled spawn, retry, repeated use, recovery and stale-token rejection passed. | PASS |
+| P0-GT2 | `preservesDownedIdentityWithoutRespawningMissingEntity` | Canceled and player damage caused no collapse. Fatal damage collapsed once, repeated lethal damage was rejected, and NBT reload preserved identity, name, skin, equipment, and the offline recovery timer. Retrying while the reserved entity was missing did not create another. | PASS |
+| P0-GT3 | `readsLegacyLedgerAndPersistsReservationBeforePublication` | Legacy data loaded. A reservation and subsequent token rotation survived actual file writes and rereads. Malformed data, unsupported schema, a failed-read fallback and write failure all denied writes. | PASS |
+| P0-RESTART | Stop the development GameTest server, launch it again against the same disposable world, and compare both saved ledger snapshots | Three existing credentials and three existing companion mappings remained byte-value equivalent in the decoded NBT. The second run passed all three tests and added three independent credentials and bonds. | PASS |
+| P0-DIST | Package the mod, inspect its contents, compute a checksum, and launch the same artifact on client and dedicated server | Gradle failed before packaging. Runtime evidence above comes from development classes. | BLOCKED |
+| P0-LIVE | Two connected users, LAN, hard interruption, cross-dimension duplicates, chunk unload, mod death-event compatibility, XP abuse and client playback | See the [P0 runtime plan](docs/P0_RUNTIME_TEST_PLAN.md). | NOT TESTED |
+
+Current release gates remain Build Success **BLOCKED**, Runtime Success **BLOCKED** for the distribution JAR, Functional Success **NOT PASSED** beyond the named regressions, and Gameplay Validation **NOT TESTED**.

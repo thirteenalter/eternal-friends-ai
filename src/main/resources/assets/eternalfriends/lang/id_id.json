@@ -3,6 +3,7 @@
   "item.eternalfriends.covenant_seal": "Segel Perjanjian Abadi",
   "entity.eternalfriends.companion": "Pendamping Abadi",
   "message.eternalfriends.not_owner": "Perjanjian ini tidak mengenali jiwamu.",
+  "message.eternalfriends.ledger_unavailable": "Perjanjian tidak tersedia. Hubungi administrator server.",
   "message.eternalfriends.unloaded": "Pendamping belum dimuat. Kembali ke lokasi terakhirnya; tidak ada pendamping duplikat yang dipanggil.",
   "message.eternalfriends.no_space": "Tidak ada ruang yang sesuai di sekitar sini.",
   "message.eternalfriends.summoned": "%s: Demi perjanjian, aku akan berjalan bersamamu.",
