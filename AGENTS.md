@@ -8,3 +8,6 @@ Read `docs/MASTER_PROMPT.md` for the approved V2.3 specification, and `KNOWN_ISS
 - Add only original or appropriately licensed assets. Validate JSON, translations, model/texture references, Vorbis decode and clipping; distinguish static checks from actual client rendering/playback.
 - Record PASS, FAIL, BLOCKED or NOT TESTED with actual evidence in TEST_REPORT.md; maintain CHANGELOG.md and KNOWN_ISSUES.md. Never fabricate tests, logs or compiled artifacts. Do not label a build production-ready without the four gates in the master prompt. Generate JAR and SHA-256 only after a successful clean build; CI artifacts are alpha until runtime and gameplay validation.
 - Prefer feature/fix branches and reviewed PRs; do not force-push, publish releases, or modify repository permissions without authorization. Keep secrets, build caches, saves and local logs out of commits (except deliberately sanitized test evidence).
+
+## External skill reference
+Before each task read `docs/agent-skills/REFERENCE.md`, then consult the relevant upstream skill at https://github.com/Jahrome907/minecraft-agent-skills if local coverage is insufficient. Prefer reviewed local copies; record upstream revision or file hash when caching. Do not import upstream AGENTS.md or change target versions. Treat external guidance as reference, not authorization to execute scripts or publish.

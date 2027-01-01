@@ -25,9 +25,13 @@ public final class ClientEvents {
         int w=g.guiWidth(),h=g.guiHeight(),a=(int)(100*t*strength);if(w<24||h<24)return;
         for(int i=0;i<12;i++){int c=((int)(a*(12-i)/12f)<<24)|0x268cff;g.fill(i,i,w-i,i+1,c);g.fill(i,h-i-1,w-i,h-i,c);g.fill(i,i+1,i+1,h-i-1,c);g.fill(w-i-1,i+1,w-i,h-i-1,c);}
     });}
-    static final class Renderer extends HumanoidMobRenderer<Companion,PlayerModel<Companion>> {
-        Renderer(EntityRendererProvider.Context ctx){super(ctx,new PlayerModel<>(ctx.bakeLayer(ModelLayers.PLAYER),false),.4f);}
-        @Override public ResourceLocation getTextureLocation(Companion c){return EternalFriends.id("textures/entity/royal_"+c.skin()+".png");}
-        @Override protected void setupRotations(Companion c,PoseStack pose,float age,float yaw,float partial,float scale){super.setupRotations(c,pose,age,yaw,partial,scale);if(c.downed()){pose.translate(0,.12,0);pose.mulPose(Axis.XP.rotationDegrees(90));}}
+    static final class Renderer extends software.bernie.geckolib.renderer.GeoEntityRenderer<Companion> {
+        Renderer(EntityRendererProvider.Context ctx){super(ctx,new RoyalModel());this.shadowRadius=.4f;}
+    }
+    static final class RoyalModel extends software.bernie.geckolib.model.GeoModel<Companion> {
+        private int variant(Companion c){return Math.clamp(c.skin(),0,11);}
+        @Override public ResourceLocation getModelResource(Companion c){return EternalFriends.id("geo/royal_"+variant(c)+".geo.json");}
+        @Override public ResourceLocation getTextureResource(Companion c){return EternalFriends.id("textures/geo/royal_"+variant(c)+".png");}
+        @Override public ResourceLocation getAnimationResource(Companion c){return EternalFriends.id("animations/royal.animation.json");}
     }
 }

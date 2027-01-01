@@ -1,6 +1,6 @@
-# Eternal Friends AI — 0.1.0-alpha (SOURCE ONLY / UNVERIFIED)
+# Eternal Friends AI — 0.1.0-alpha (alpha)
 
-**Build alpha untuk pengembangan.** Snapshot ini memisahkan suite Java mandiri ke source set `coreChecks` agar task `test` bisa menjalankan discovery reguler. Kompilasi `javac` dengan API target lulus. Clean build Gradle masih terblokir oleh pembatasan socket di sandbox. Gunakan world uji yang terpisah untuk validasi.
+**Build alpha untuk pengembangan.** Snapshot ini memisahkan suite Java mandiri ke source set `coreChecks` agar task `test` bisa menjalankan discovery reguler. Clean build Gradle lulus pada commit `3f9310e`, termasuk discovery JUnit dan suite inti. Pengujian JAR distribusi pada client dan dedicated server masih diperlukan. Gunakan world uji yang terpisah untuk validasi.
 
 ## Target yang dipertahankan dari template pengguna
 - Minecraft Java Edition 1.21.1, NeoForge 21.1.269 (metadata menerima >=21.1.269, <21.2), Java 21.
@@ -43,3 +43,6 @@ Metadata memakai All Rights Reserved sesuai template. Template license disimpan 
 
 ## GitHub CI
 The workflow `.github/workflows/build.yml` validates existing assets, runs the clean build and GameTests, and inspects the alpha JAR before computing its checksum and uploading it. The first GitHub run failed on the earlier workflow. See `TEST_REPORT.md` for evidence and the [P0 runtime plan](docs/P0_RUNTIME_TEST_PLAN.md) for verifying the packaged mod.
+
+### Experimental GeckoLib source
+Requires GeckoLib NeoForge 1.21.1 version 4.7.5 on client and server (https://www.curseforge.com/minecraft/mc-mods/geckolib/files/6300797). This source is not a verified build. Run `python scripts/generate-geo.py`, `python scripts/verify-geo.py`, then `./gradlew clean build --stacktrace` and `./gradlew runGameTestServer` in a network-enabled Java 21 environment. Import `geo/royal_*.geo.json` into Blockbench using the appropriate GeckoLib/Bedrock geometry importer and load matching `textures/geo` PNG. Test on disposable worlds only.

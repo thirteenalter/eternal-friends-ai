@@ -4,12 +4,12 @@ Repository: `thirteenalter/eternal-friends-ai`. Baseline: `EternalFriendsAI-0.1.
 
 ## Evidence at baseline
 - PASS (previous local build, before Gradle source-set fix): `compileJava`, `jar`, `compileTestJava`, `coreTest`: 335,464 assertions in 7 pure Java suites. Full build FAIL: standard `test` task did not discover framework-based tests. Two deprecation warnings in `ClientEvents.java`; `CovenantItem.java` also uses deprecated API.
-- Updated ZIP: `coreChecks` separate source set, `coreTest` required by `check`. Public GitHub Build #1 on `66f1f27` failed at `Build with Gradle`. Full GitHub job logs require authentication. That commit's local log records the test-discovery failure. The corrected snapshot passes standalone tests and target-API `javac` compilation. Clean Gradle validation is BLOCKED by sandbox sockets. See `TEST_REPORT.md` for evidence.
+- Updated ZIP: `coreChecks` separate source set, `coreTest` required by `check`. Public GitHub Build #1 on `66f1f27` failed at `Build with Gradle`. Full GitHub job logs require authentication. That commit's local log records the test-discovery failure. The corrected snapshot passes standalone tests and target-API `javac` compilation. A later clean Gradle build on `3f9310e` passed. See `TEST_REPORT.md` for evidence.
 - 12 skins, 9 OGG files, two language files validated on disk; actual rendering/audio playback NOT TESTED. No verified dedicated server/client or gameplay test. Assertions are not a coverage measure or proof of bug-free code.
 
 ## P0 — Build and safety blockers (do first, separate small PRs)
 - [x] Inspect the latest public CI result, verify the 9.2.1 wrapper, fix the standalone test source-set configuration from the failing revision, and rerun core and asset checks. `coreTest` remains mandatory and JUnit uses standard Gradle discovery.
-- [ ] Retrieve the authenticated console log for Build #1 and confirm the replacement workflow on GitHub. The clean Gradle build in the sandbox stops before task configuration. Confirm evidence and artifact handling on a fresh CI run and on a cached rerun.
+- [ ] Retrieve the authenticated console log for Build #1 and confirm the replacement workflow on GitHub. The earlier sandbox run stopped before task configuration. Confirm evidence and artifact handling on a fresh CI run and on a cached rerun.
 - [ ] Confirm CI artifact is the distribution JAR, has classes/metadata/assets, excludes test classes/secrets/dev caches, and includes verified SHA-256. Upload logs on failure, never upload a release JAR on a failed build. Check workflow permissions and use least privilege. Keep alpha label until all release gates pass. CI artifact retention currently 14 days; optional versioned releases only with owner approval.
 - [x] Replace the observed deprecations in `ClientEvents` and `CovenantItem` after consulting pinned FML and NeoForm sources. Main and GameTest sources compile on JDK 21.
 - [x] Add JUnit tests and required Minecraft GameTests for covenant operations. Execute them on NeoForge 21.1.269 via the development launcher. The GameTest source set and structure fixture stay out of the distribution JAR.
@@ -53,3 +53,6 @@ Repository: `thirteenalter/eternal-friends-ai`. Baseline: `EternalFriendsAI-0.1.
 
 ## First Codex task
 Read the repository and latest CI logs. Audit P0; fix actual build or test failures first in a small branch/PR, preserving required tests. Add a concrete runtime test plan and implement the highest-risk identity/persistence tests. Do not implement destructive resource gathering until the world protection and inventory safety gates are validated. Report what changed, actual commands and results, remaining gaps, and next PR. If a runtime is unavailable, label it BLOCKED/NOT TESTED instead of inventing evidence. Never force-push or disable tests to obtain a green build.
+
+## P0 GeckoLib safety patch progress
+Implemented but not runtime verified: pre-tick owner lifecycle AI gate, recovery pause for dead/cross-dimension owner, explicit CI geometry check. Existing checkboxes unchanged; see TEST_REPORT.md. Local skill reference summary is in docs/agent-skills/REFERENCE.md.

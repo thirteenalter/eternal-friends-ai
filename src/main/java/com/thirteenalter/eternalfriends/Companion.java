@@ -21,7 +21,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /** Server-owned entity. Missing chunks are never loaded or replaced speculatively. */
-public final class Companion extends PathfinderMob {
+public final class Companion extends PathfinderMob implements software.bernie.geckolib.animatable.GeoEntity {
+    private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache animationCache = software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+    @Override public software.bernie.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache(){return animationCache;}
+    @Override public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers){
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this,"movement",5,state -> state.setAndContinue(software.bernie.geckolib.animation.RawAnimation.begin().thenLoop(downed()?"animation.royal.downed":state.isMoving()?"animation.royal.walk":"animation.royal.idle"))));
+    }
+
     private static final EntityDataAccessor<Integer> SKIN=SynchedEntityData.defineId(Companion.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DOWN=SynchedEntityData.defineId(Companion.class,EntityDataSerializers.BOOLEAN);
     private UUID owner;
@@ -55,7 +61,11 @@ public final class Companion extends PathfinderMob {
                 && CovenantData.get(sl.getServer()).loaded(sl.getServer(), owner) == this;
     }
     @Override public boolean removeWhenFarAway(double distance){return false;}
-    @Override public boolean canAttack(LivingEntity target){return target instanceof Monster && !downed() && authorized() && Settings.COMBAT.get() && super.canAttack(target);}
+    @Override public boolean canAttack(LivingEntity target){
+        ServerPlayer p=ownerPlayer();
+        return target instanceof Monster && target.level()==level() && !downed() && authorized()
+                && p!=null && p.isAlive() && p.level()==level() && Settings.COMBAT.get() && super.canAttack(target);
+    }
     @Override public boolean hurt(DamageSource source,float amount){
         if(level().isClientSide)return super.hurt(source,amount);
         if(downed()||!authorized()||!Float.isFinite(amount)||amount<=0||source.getEntity() instanceof Player||source.getEntity() instanceof Companion)return false;
@@ -80,18 +90,27 @@ public final class Companion extends PathfinderMob {
         Resonance.send(p,kind,intensity);p.sendSystemMessage(Component.translatable(message));if(Settings.SOUL_AUDIO.get())p.playNotifySound(sound,SoundSource.PLAYERS,.65f,1);
     }
     @Override public void tick(){
+        // Clear stale combat targets before vanilla AI gets a chance to act.
+        if(level() instanceof ServerLevel){
+            ServerPlayer activeOwner=ownerPlayer();
+            boolean active=authorized() && activeOwner!=null && activeOwner.isAlive() && activeOwner.level()==level();
+            setNoAi(downed() || !active);
+            if(!active || downed() || (getTarget()!=null && !canAttack(getTarget()))){
+                setTarget(null);getNavigation().stop();
+            }
+        }
         super.tick();if(!(level() instanceof ServerLevel sl)||!authorized())return;
         ServerPlayer p=ownerPlayer();
         if(getY()<sl.getMinBuildHeight()-8&&p!=null&&p.level()==sl){var q=CovenantItem.safeNear(sl,p);if(q!=null){moveTo(q.getX()+.5,q.getY(),q.getZ()+.5,getYRot(),0);setDeltaMovement(Vec3.ZERO);fallDistance=0;}}
         if(downed()){
             setTarget(null);getNavigation().stop();setNoAi(true);setDeltaMovement(0,getDeltaMovement().y,0);
-            if(p==null)return;
+            if(p==null||!p.isAlive()||p.level()!=sl)return;
             boolean complete=recovery.tick(true);setHealth(Math.max(1,getMaxHealth()*recovery.fraction()));
             if(complete){entityData.set(DOWN,false);setNoAi(false);setHealth(getMaxHealth());notifyOwner(p,2,.7f,"message.eternalfriends.recovered",EternalFriends.RECOVER.get());}
             return;
         }
         if(pulseCooldown>0)pulseCooldown--;if(combatCooldown>0)combatCooldown--;
-        if(p==null){pendingLoss=0;setTarget(null);getNavigation().stop();return;}
+        if(p==null||!p.isAlive()||p.level()!=sl){pendingLoss=0;setTarget(null);getNavigation().stop();return;}
         if(pendingLoss>0&&pulseCooldown==0){Resonance.send(p,0,Recovery.pulse(pendingLoss,getMaxHealth()));if(Settings.SOUL_AUDIO.get())p.playNotifySound(EternalFriends.PULSE.get(),SoundSource.PLAYERS,.4f,1);pendingLoss=0;pulseCooldown=12;}
         if(tickCount%20==0){
             float fraction=getHealth()/getMaxHealth();int next=Recovery.distress(fraction);
@@ -127,8 +146,8 @@ public final class Companion extends PathfinderMob {
     @Override public void readAdditionalSaveData(CompoundTag t){super.readAdditionalSaveData(t);owner=t.hasUUID("Owner")?t.getUUID("Owner"):null;entityData.set(SKIN,Math.clamp(t.getInt("Skin"),0,11));progress=new Progression(t.getInt("Level"),t.getInt("XP"));recovery=new Recovery(t.getInt("Recovery"),t.getInt("RecoveryDuration"),t.getLong("Cycle"));entityData.set(DOWN,recovery.downed());setNoAi(recovery.downed());stay=t.getBoolean("Stay");combatCooldown=Math.clamp(t.getInt("CombatCooldown"),0,100);applyStats();setHealth(Math.clamp(getHealth(),1,getMaxHealth()));}
     private final class FollowOwner extends Goal {
         FollowOwner(){setFlags(java.util.EnumSet.of(Flag.MOVE,Flag.LOOK));}
-        @Override public boolean canUse(){var p=ownerPlayer();return !stay&&!downed()&&authorized()&&p!=null&&p.level()==level()&&distanceToSqr(p)>16;}
-        @Override public boolean canContinueToUse(){var p=ownerPlayer();return !stay&&!downed()&&authorized()&&p!=null&&p.level()==level()&&distanceToSqr(p)>6;}
+        @Override public boolean canUse(){var p=ownerPlayer();return !stay&&!downed()&&authorized()&&p!=null&&p.isAlive()&&p.level()==level()&&distanceToSqr(p)>16;}
+        @Override public boolean canContinueToUse(){var p=ownerPlayer();return !stay&&!downed()&&authorized()&&p!=null&&p.isAlive()&&p.level()==level()&&distanceToSqr(p)>6;}
         @Override public void tick(){var p=ownerPlayer();if(p!=null&&tickCount%10==0){getLookControl().setLookAt(p,30,30);getNavigation().moveTo(p,1.1);}}
         @Override public void stop(){getNavigation().stop();}
     }

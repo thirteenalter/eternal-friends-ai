@@ -28,3 +28,6 @@ assert count==len(manifest)==len(list((A/'sounds').rglob('*.ogg')))
 for event in ('soul.pulse','progression.level'):assert len(events[event]['sounds'])==3
 print(f'PASS A01: {len(jsons)} resource JSON files parsed; 12 distinct 64x64 skins; item textures and models; {len(lang[0])} matching translation keys.')
 print(f'PASS A02: {count} real Vorbis files decoded, hashes and event references validated; non-silent, finite, no clipping. Runtime NOT TESTED.')
+
+import runpy
+runpy.run_path(str(P/"scripts/verify-geo.py"), run_name="__main__")
