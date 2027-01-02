@@ -97,9 +97,43 @@ public final class ServerEvents {
                 .then(Commands.literal("worksite")
                         .then(Commands.literal("set").executes(context -> setWorksite(context.getSource().getPlayerOrException())))
                         .then(Commands.literal("check").executes(context -> checkWorksite(context.getSource().getPlayerOrException()))))
+                .then(Commands.literal("expedition").executes(context -> expedition(context.getSource().getPlayerOrException()))
+                        .then(Commands.literal("scout").executes(context -> startScout(context.getSource().getPlayerOrException())))
+                        .then(Commands.literal("cancel").executes(context -> cancelScout(context.getSource().getPlayerOrException()))))
                 .then(Commands.literal("journal").executes(context -> showJournal(context.getSource().getPlayerOrException()))
                         .then(Commands.argument("sample", ResourceLocationArgument.id()).executes(context ->
                                 showObservation(context.getSource().getPlayerOrException(), ResourceLocationArgument.getId(context, "sample"))))));
+    }
+
+    private static int expedition(ServerPlayer player) {
+        Companion companion = loadedCompanion(player);
+        if (companion == null) {
+            return 0;
+        }
+        player.sendSystemMessage(companion.scoutStatus());
+        return companion.hasScout() ? Command.SINGLE_SUCCESS : 0;
+    }
+
+    private static int startScout(ServerPlayer player) {
+        Companion companion = loadedCompanion(player);
+        if (companion == null) {
+            return 0;
+        }
+        if (!companion.startScout(player)) {
+            player.sendSystemMessage(Component.translatable(companion.hasScout() ? "message.eternalfriends.scout_busy"
+                    : "message.eternalfriends.scout_start_failed"));
+            return 0;
+        }
+        player.sendSystemMessage(companion.scoutStatus());
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int cancelScout(ServerPlayer player) {
+        Companion companion = loadedCompanion(player);
+        if (companion == null || !companion.cancelScout(player)) {
+            return 0;
+        }
+        return Command.SINGLE_SUCCESS;
     }
 
     private static int setWorksite(ServerPlayer player) {

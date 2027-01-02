@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add a persistent read-only scout expedition. A companion walks to a previously observed source inside its worksite, verifies line of sight, returns, and records the result in its journal.
+- Declare expedition translation keys explicitly so CI validates every message in both languages.
 - Add owner-defined worksites and a read-only permission preview. Enforce home protection, worksite radius, allowed dimensions, spawn protection, block deny rules, and explicit claim and natural-origin verification before any future gatherer can request permission.
 - Record the passing home persistence and hazard rejection GameTest.
 - Add a persistent companion home and owner-only recall to its loaded, safe landing position within the same dimension.

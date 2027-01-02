@@ -53,5 +53,15 @@
   "message.eternalfriends.worksite_disabled": "Jenis pekerjaan itu dinonaktifkan di pengaturan server.",
   "message.eternalfriends.worksite_denied": "Aturan perlindungan menolak pekerjaan di sini.",
   "message.eternalfriends.worksite_unverified": "Izin klaim dan asal alami blok belum dapat diverifikasi.",
-  "message.eternalfriends.worksite_allowed": "Pemeriksaan izin lulus. Pengumpulan resource masih dinonaktifkan."
+  "message.eternalfriends.worksite_allowed": "Pemeriksaan izin lulus. Pengumpulan resource masih dinonaktifkan.",
+  "message.eternalfriends.scout_idle": "Tidak ada ekspedisi aktif.",
+  "message.eternalfriends.scout_paused": "Ekspedisi pengintaian dijeda.",
+  "message.eternalfriends.scout_approach": "Memeriksa lokasi %s yang terakhir terlihat.",
+  "message.eternalfriends.scout_return": "Kembali setelah memeriksa lokasi %s.",
+  "message.eternalfriends.scout_busy": "Pendamping sudah memiliki ekspedisi aktif.",
+  "message.eternalfriends.scout_start_failed": "Pegang contoh yang sudah dipelajari dan memiliki penampakan terdekat di area kerja. Pendamping dan rute harus tersedia.",
+  "message.eternalfriends.scout_located": "Pendamping kembali setelah memastikan sumbernya.",
+  "message.eternalfriends.scout_missing": "Pendamping kembali tanpa memastikan sumbernya.",
+  "message.eternalfriends.scout_timed_out": "Pendamping tidak dapat menyelesaikan rute tepat waktu.",
+  "message.eternalfriends.scout_canceled": "Ekspedisi pengintaian dihentikan lebih awal."
 }

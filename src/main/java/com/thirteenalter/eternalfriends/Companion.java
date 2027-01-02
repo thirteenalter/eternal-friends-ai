@@ -48,6 +48,7 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
     private boolean stay;
     private @Nullable GlobalPos home;
     private @Nullable GlobalPos worksite;
+    private @Nullable ScoutMission scout;
     private int pulseCooldown, combatCooldown, distress;
     private float pendingLoss;
     private ServerPlayer pulseRecipient;
@@ -62,9 +63,10 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
             @Override public boolean canUse() { return !stay && super.canUse(); }
             @Override public boolean canContinueToUse() { return !stay && super.canContinueToUse(); }
         });
-        goalSelector.addGoal(2,new FollowOwner());
-        goalSelector.addGoal(3,new LookAtPlayerGoal(this,Player.class,8));
-        goalSelector.addGoal(4,new RandomLookAroundGoal(this));
+        goalSelector.addGoal(2,new ScoutGoal());
+        goalSelector.addGoal(3,new FollowOwner());
+        goalSelector.addGoal(4,new LookAtPlayerGoal(this,Player.class,8));
+        goalSelector.addGoal(5,new RandomLookAroundGoal(this));
     }
     public UUID ownerId(){return owner;}
     public int skin(){return entityData.get(SKIN);}
@@ -100,6 +102,7 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
                 || !CovenantItem.canLand(player.serverLevel(), this, home.pos())) {
             return false;
         }
+        cancelScout(player);
         moveToLanding(home.pos(), getYRot());
         setStay(true);
         return true;
@@ -111,6 +114,53 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
         }
         worksite = GlobalPos.of(player.level().dimension(), player.blockPosition().immutable());
         return true;
+    }
+
+    boolean startScout(ServerPlayer player) {
+        if (scout != null || !canInteract(player) || player.isSpectator() || downed() || player.distanceToSqr(this) > 36) {
+            return false;
+        }
+        ScoutMission.Target target = resourceJournal.scoutTarget(player);
+        if (target == null) {
+            return false;
+        }
+        scout = ScoutMission.start(this, player, target);
+        if (scout == null) {
+            return false;
+        }
+        setStay(false);
+        return true;
+    }
+
+    boolean hasScout() { return scout != null; }
+
+    Component scoutStatus() {
+        if (scout == null) {
+            return Component.translatable("message.eternalfriends.scout_idle");
+        }
+        return downed() || stay || level() instanceof ServerLevel level && !scout.routeLoaded(this, level)
+                ? Component.translatable("message.eternalfriends.scout_paused") : scout.status();
+    }
+
+    boolean cancelScout(ServerPlayer player) {
+        if (scout == null || !canInteract(player) || player.isSpectator()) {
+            return false;
+        }
+        finishScout(ScoutMission.Result.CANCELED);
+        return true;
+    }
+
+    private void finishScout(ScoutMission.Result result) {
+        ScoutMission completed = scout;
+        scout = null;
+        getNavigation().stop();
+        if (completed != null) {
+            resourceJournal.recordScout(completed.target(), result, level().getGameTime());
+        }
+        ServerPlayer owner = ownerPlayer();
+        if (owner != null) {
+            owner.sendSystemMessage(result.message());
+        }
     }
 
     void moveToLanding(BlockPos pos, float yaw) {
@@ -266,6 +316,9 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
                 clearPendingLoss();
                 return;
             }
+            if (scout != null) {
+                finishScout(ScoutMission.Result.CANCELED);
+            }
             moveToLanding(landing, getYRot());
         }
         if(downed()){
@@ -419,6 +472,9 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
         if (worksite != null) {
             GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, worksite).result().ifPresent(value -> tag.put("Worksite", value));
         }
+        if (scout != null) {
+            tag.put("Scout", scout.save());
+        }
     }
 
     @Override
@@ -435,13 +491,41 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
         resourceJournal.load(tag.getCompound("ResourceJournal"));
         home = tag.contains("Home") ? GlobalPos.CODEC.parse(NbtOps.INSTANCE, tag.get("Home")).result().orElse(null) : null;
         worksite = tag.contains("Worksite") ? GlobalPos.CODEC.parse(NbtOps.INSTANCE, tag.get("Worksite")).result().orElse(null) : null;
+        scout = ScoutMission.load(tag.getCompound("Scout"));
         applyStats();
         setHealth(Math.clamp(getHealth(), 1, getMaxHealth()));
     }
+
+    private final class ScoutGoal extends Goal {
+        ScoutGoal() { setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK)); }
+
+        @Override
+        public boolean canUse() {
+            ServerPlayer player = ownerPlayer();
+            return scout != null && !stay && !downed() && getTarget() == null && player != null && canInteract(player)
+                    && level() instanceof ServerLevel level && scout.routeLoaded(Companion.this, level);
+        }
+
+        @Override public boolean canContinueToUse() { return canUse(); }
+        @Override public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void tick() {
+            if (scout != null && level() instanceof ServerLevel level) {
+                ScoutMission.Result result = scout.tick(Companion.this, level);
+                if (result != null) {
+                    finishScout(result);
+                }
+            }
+        }
+
+        @Override public void stop() { getNavigation().stop(); }
+    }
+
     private final class FollowOwner extends Goal {
         FollowOwner(){setFlags(java.util.EnumSet.of(Flag.MOVE,Flag.LOOK));}
-        @Override public boolean canUse(){var p=ownerPlayer();return !stay&&!downed()&&authorized()&&p!=null&&p.isAlive()&&p.level()==level()&&distanceToSqr(p)>16;}
-        @Override public boolean canContinueToUse(){var p=ownerPlayer();return !stay&&!downed()&&authorized()&&p!=null&&p.isAlive()&&p.level()==level()&&distanceToSqr(p)>6;}
+        @Override public boolean canUse(){var p=ownerPlayer();return scout==null&&!stay&&!downed()&&authorized()&&p!=null&&p.isAlive()&&p.level()==level()&&distanceToSqr(p)>16;}
+        @Override public boolean canContinueToUse(){var p=ownerPlayer();return scout==null&&!stay&&!downed()&&authorized()&&p!=null&&p.isAlive()&&p.level()==level()&&distanceToSqr(p)>6;}
         @Override public void tick(){var p=ownerPlayer();if(p!=null&&tickCount%10==0){getLookControl().setLookAt(p,30,30);getNavigation().moveTo(p,1.1);}}
         @Override public void stop(){getNavigation().stop();}
     }

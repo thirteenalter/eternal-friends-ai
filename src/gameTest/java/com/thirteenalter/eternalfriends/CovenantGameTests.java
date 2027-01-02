@@ -2,6 +2,7 @@ package com.thirteenalter.eternalfriends;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -20,7 +21,10 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffects;
@@ -35,6 +39,7 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
@@ -770,6 +775,77 @@ public final class CovenantGameTests {
             Settings.ALLOW_MINING.set(allowMining);
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "covenant_test", timeoutTicks = 240)
+    public static void scoutExpeditionWalksAndReportsWithoutGathering(GameTestHelper helper) throws CommandSyntaxException {
+        var level = helper.getLevel();
+        var server = level.getServer();
+        var profile = new GameProfile(UUID.randomUUID(), "scout_owner");
+        var cookie = CommonListenerCookie.createInitial(profile, false);
+        var owner = new ServerPlayer(server, level, profile, cookie.clientInformation());
+        var connection = new Connection(PacketFlow.SERVERBOUND);
+        var channel = new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, owner, cookie);
+        Runnable cleanup = () -> {
+            server.getPlayerList().remove(owner);
+            channel.finishAndReleaseAll();
+        };
+        boolean scheduled = false;
+        try {
+            owner.setGameMode(GameType.SURVIVAL);
+            owner.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3, 1, 3))));
+            helper.assertTrue(useLetter(owner).consumesAction(), "Initial summon failed");
+            Companion companion = CovenantData.get(server).loaded(server, owner.getUUID());
+            helper.assertTrue(companion != null && companion.setHome(owner), "Home setup failed");
+            int radius = Settings.HOME_PROTECTION_RADIUS.get();
+            try {
+                Settings.HOME_PROTECTION_RADIUS.set(1);
+                helper.assertTrue(companion.setWorksite(owner), "Worksite setup failed");
+            } finally {
+                Settings.HOME_PROTECTION_RADIUS.set(radius);
+            }
+
+            BlockPos source = helper.absolutePos(new BlockPos(3, 2, 1));
+            level.setBlockAndUpdate(source, Blocks.IRON_ORE.defaultBlockState());
+            ItemStack sample = new ItemStack(Items.RAW_IRON, 3);
+            owner.setItemInHand(InteractionHand.MAIN_HAND, sample);
+            owner.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(source));
+            var commands = server.getCommands().getDispatcher();
+            helper.assertValueEqual(commands.execute("eternalfriends learn", owner.createCommandSourceStack()), 1, "Teach ore");
+            helper.assertValueEqual(commands.execute("eternalfriends survey", owner.createCommandSourceStack()), 1, "Survey ore");
+            owner.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(4, 1, 4))));
+            Vec3 startingPosition = companion.position();
+            helper.assertValueEqual(commands.execute("eternalfriends expedition scout", owner.createCommandSourceStack()), 1,
+                    "Scout did not start");
+            helper.assertValueEqual(commands.execute("eternalfriends expedition scout", owner.createCommandSourceStack()), 0,
+                    "A second expedition started concurrently");
+            companion.load(companion.saveWithoutId(new CompoundTag()));
+            helper.assertTrue(companion.hasScout(), "The active scout was lost on NBT reload");
+
+            helper.runAfterDelay(230, () -> {
+                cleanup.run();
+                helper.fail("Scout did not return with a verified sighting");
+            });
+            helper.succeedWhen(() -> {
+                CompoundTag saved = companion.saveWithoutId(new CompoundTag());
+                var reports = saved.getCompound("ResourceJournal").getCompound("minecraft:raw_iron")
+                        .getList("ScoutReports", Tag.TAG_COMPOUND);
+                helper.assertTrue(!companion.hasScout() && reports.size() == 1
+                                && reports.getCompound(0).getString("Result").equals("LOCATED"),
+                        "The scout did not report an observed source");
+                helper.assertTrue(companion.position().distanceToSqr(startingPosition) > 1,
+                        "The scout reported without walking");
+                helper.assertTrue(level.getBlockState(source).is(Blocks.IRON_ORE) && sample.getCount() == 3
+                                && saved.getInt("XP") == 0, "Scouting altered the source, inventory or XP");
+                cleanup.run();
+            });
+            scheduled = true;
+        } finally {
+            if (!scheduled) {
+                cleanup.run();
+            }
+        }
     }
 
     private static void login(ServerPlayer player) {

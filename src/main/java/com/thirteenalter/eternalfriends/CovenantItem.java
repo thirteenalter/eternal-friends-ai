@@ -78,6 +78,7 @@ public final class CovenantItem extends Item {
                 if (pos == null) {
                     serverPlayer.sendSystemMessage(Component.translatable("message.eternalfriends.no_space"));
                 } else {
+                    companion.cancelScout(serverPlayer);
                     companion.moveToLanding(pos, serverPlayer.getYRot());
                     if (!companion.downed()) {
                         companion.setStay(false);

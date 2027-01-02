@@ -1,6 +1,5 @@
 package com.thirteenalter.eternalfriends;
 
-import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
@@ -17,11 +16,22 @@ public final class ExpeditionProtection {
     public enum Operation { MINING, WOODCUTTING, FARMING }
 
     enum Decision {
-        ALLOWED, OWNER_UNAVAILABLE, REQUIRED, OUTSIDE, PROTECTED,
-        UNLOADED, UNLEARNED, DISABLED, DENIED, UNVERIFIED;
+        ALLOWED("message.eternalfriends.worksite_allowed"),
+        OWNER_UNAVAILABLE("message.eternalfriends.worksite_owner_unavailable"),
+        REQUIRED("message.eternalfriends.worksite_required"),
+        OUTSIDE("message.eternalfriends.worksite_outside"),
+        PROTECTED("message.eternalfriends.worksite_protected"),
+        UNLOADED("message.eternalfriends.worksite_unloaded"),
+        UNLEARNED("message.eternalfriends.worksite_unlearned"),
+        DISABLED("message.eternalfriends.worksite_disabled"),
+        DENIED("message.eternalfriends.worksite_denied"),
+        UNVERIFIED("message.eternalfriends.worksite_unverified");
+
+        private final String translation;
+        Decision(String translation) { this.translation = translation; }
 
         Component message() {
-            return Component.translatable("message.eternalfriends.worksite_" + name().toLowerCase(Locale.ROOT));
+            return Component.translatable(translation);
         }
     }
 
@@ -38,6 +48,14 @@ public final class ExpeditionProtection {
                 && Settings.WORKSITE_DIMENSIONS.get().contains(level.dimension().location().toString())
                 && CovenantItem.chunksLoaded(level, position, position, 0) && level.mayInteract(owner, position)
                 && !withinRadius(home.pos(), position, Settings.HOME_PROTECTION_RADIUS.get());
+    }
+
+    static boolean canScoutAt(ServerLevel level, Companion companion, BlockPos position) {
+        GlobalPos worksite = companion.worksite();
+        return worksite != null && worksite.dimension().equals(level.dimension())
+                && Settings.WORKSITE_DIMENSIONS.get().contains(level.dimension().location().toString())
+                && !level.isOutsideBuildHeight(position) && level.getWorldBorder().isWithinBounds(position)
+                && withinRadius(worksite.pos(), position, Settings.WORKSITE_RADIUS.get());
     }
 
     static Decision check(ServerPlayer owner, Companion companion, BlockPos position) {

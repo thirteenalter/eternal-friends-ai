@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -15,6 +16,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
@@ -39,9 +41,10 @@ final class ResourceJournal {
     }
 
     private record Observation(ResourceLocation block, ResourceLocation dimension, @Nullable ResourceLocation biome,
-                               BlockPos position) {}
+                               BlockPos position, @Nullable BlockPos vantage) {}
+    private record ScoutReport(ResourceLocation dimension, BlockPos source, ScoutMission.Result result, long recordedAt) {}
     private record Lesson(ResourceLocation dimension, @Nullable ResourceLocation biome, long learnedAt,
-                          List<Observation> observations) {}
+                          List<Observation> observations, List<ScoutReport> reports) {}
     enum SurveyResult { RECORDED, ALREADY_RECORDED, SAMPLE_UNKNOWN, SOURCE_NOT_VISIBLE }
 
     private static final int OBSERVATION_LIMIT = 8;
@@ -106,7 +109,7 @@ final class ResourceJournal {
         var position = owner.blockPosition();
         ResourceLocation biome = CovenantItem.chunksLoaded(level, position, position, 0)
                 ? level.getBiome(position).unwrapKey().map(key -> key.location()).orElse(null) : null;
-        learned.put(item, new Lesson(level.dimension().location(), biome, level.getGameTime(), new ArrayList<>()));
+        learned.put(item, new Lesson(level.dimension().location(), biome, level.getGameTime(), new ArrayList<>(), new ArrayList<>()));
         return true;
     }
 
@@ -128,10 +131,18 @@ final class ResourceJournal {
 
         var biome = level.getBiome(position).unwrapKey().map(key -> key.location()).orElse(null);
         var observation = new Observation(BuiltInRegistries.BLOCK.getKey(state.getBlock()), level.dimension().location(),
-                biome, position.immutable());
+                biome, position.immutable(), owner.blockPosition().immutable());
         List<Observation> observations = lesson.observations();
-        if (observations.contains(observation)) {
-            return SurveyResult.ALREADY_RECORDED;
+        for (int index = 0; index < observations.size(); index++) {
+            Observation previous = observations.get(index);
+            if (previous.dimension().equals(observation.dimension()) && previous.position().equals(observation.position())
+                    && previous.block().equals(observation.block())) {
+                if (previous.vantage() == null) {
+                    observations.set(index, observation);
+                    return SurveyResult.RECORDED;
+                }
+                return SurveyResult.ALREADY_RECORDED;
+            }
         }
         if (observations.size() >= OBSERVATION_LIMIT) {
             observations.removeFirst();
@@ -150,13 +161,44 @@ final class ResourceJournal {
         double reach = Math.min(6, owner.blockInteractionRange());
         Vec3 eye = owner.getEyePosition(1);
         Vec3 end = eye.add(owner.getViewVector(1).scale(reach));
-        BlockPos min = BlockPos.containing(Math.min(eye.x, end.x), Math.min(eye.y, end.y), Math.min(eye.z, end.z));
-        BlockPos max = BlockPos.containing(Math.max(eye.x, end.x), Math.max(eye.y, end.y), Math.max(eye.z, end.z));
-        if (!CovenantItem.chunksLoaded(level, min, max, 1)
+        if (!rayChunksLoaded(level, eye, end)
                 || !(owner.pick(reach, 1, false) instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
             return null;
         }
         return hit.getBlockPos();
+    }
+
+    static boolean rayChunksLoaded(ServerLevel level, Vec3 eye, Vec3 end) {
+        BlockPos min = BlockPos.containing(Math.min(eye.x, end.x), Math.min(eye.y, end.y), Math.min(eye.z, end.z));
+        BlockPos max = BlockPos.containing(Math.max(eye.x, end.x), Math.max(eye.y, end.y), Math.max(eye.z, end.z));
+        return CovenantItem.chunksLoaded(level, min, max, 1);
+    }
+
+    @Nullable ScoutMission.Target scoutTarget(ServerPlayer owner) {
+        Item sample = owner.getMainHandItem().getItem();
+        Lesson lesson = learned.get(sample);
+        if (lesson == null) {
+            return null;
+        }
+        var dimension = owner.level().dimension();
+        for (Observation observation : lesson.observations().reversed()) {
+            if (observation.vantage() != null && observation.dimension().equals(dimension.location())) {
+                return new ScoutMission.Target(sample, GlobalPos.of(dimension, observation.position()), observation.vantage());
+            }
+        }
+        return null;
+    }
+
+    void recordScout(ScoutMission.Target target, ScoutMission.Result result, long recordedAt) {
+        Lesson lesson = learned.get(target.sample());
+        if (lesson == null) {
+            return;
+        }
+        List<ScoutReport> reports = lesson.reports();
+        if (reports.size() >= OBSERVATION_LIMIT) {
+            reports.removeFirst();
+        }
+        reports.add(new ScoutReport(target.source().dimension().location(), target.source().pos(), result, recordedAt));
     }
 
     Component summary() {
@@ -184,8 +226,12 @@ final class ResourceJournal {
         Component block = BuiltInRegistries.BLOCK.getOptional(last.block()).map(Block::getName)
                 .orElse(Component.literal(last.block().toString()));
         String biome = last.biome() == null ? "?" : last.biome().toString();
-        return Component.translatable("message.eternalfriends.journal_observation", block, last.dimension().toString(), biome,
+        var summary = Component.translatable("message.eternalfriends.journal_observation", block, last.dimension().toString(), biome,
                 last.position().getX(), last.position().getY(), last.position().getZ(), min, max);
+        if (!lesson.reports().isEmpty()) {
+            summary.append(Component.literal(" ")).append(lesson.reports().getLast().result().message());
+        }
+        return summary;
     }
 
     CompoundTag save() {
@@ -206,9 +252,22 @@ final class ResourceJournal {
                     note.putString("Biome", observation.biome().toString());
                 }
                 note.putLong("Position", observation.position().asLong());
+                if (observation.vantage() != null) {
+                    note.putLong("Vantage", observation.vantage().asLong());
+                }
                 observations.add(note);
             }
             entry.put("Observations", observations);
+            var reports = new ListTag();
+            for (ScoutReport report : lesson.reports()) {
+                var note = new CompoundTag();
+                note.putString("Dimension", report.dimension().toString());
+                note.putLong("Source", report.source().asLong());
+                note.putString("Result", report.result().name());
+                note.putLong("RecordedAt", report.recordedAt());
+                reports.add(note);
+            }
+            entry.put("ScoutReports", reports);
             tag.put(BuiltInRegistries.ITEM.getKey(item).toString(), entry);
         });
         return tag;
@@ -234,11 +293,31 @@ final class ResourceJournal {
                 ResourceLocation block = readLocation(note, "Block");
                 ResourceLocation world = readLocation(note, "Dimension");
                 if (block != null && world != null && note.contains("Position", Tag.TAG_LONG)) {
-                    observations.add(new Observation(block, world, readLocation(note, "Biome"), BlockPos.of(note.getLong("Position"))));
+                    BlockPos vantage = note.contains("Vantage", Tag.TAG_LONG) ? BlockPos.of(note.getLong("Vantage")) : null;
+                    observations.add(new Observation(block, world, readLocation(note, "Biome"), BlockPos.of(note.getLong("Position")), vantage));
                 }
             }
-            learned.put(item, new Lesson(dimension, readLocation(entry, "Biome"), entry.getLong("LearnedAt"), observations));
+            learned.put(item, new Lesson(dimension, readLocation(entry, "Biome"), entry.getLong("LearnedAt"), observations, readReports(entry)));
         }
+    }
+
+    private static List<ScoutReport> readReports(CompoundTag entry) {
+        ListTag entries = entry.getList("ScoutReports", Tag.TAG_COMPOUND);
+        var reports = new ArrayList<ScoutReport>();
+        for (int index = 0; index < Math.min(entries.size(), OBSERVATION_LIMIT); index++) {
+            CompoundTag note = entries.getCompound(index);
+            ResourceLocation world = readLocation(note, "Dimension");
+            if (world == null || !note.contains("Source", Tag.TAG_LONG) || !note.contains("RecordedAt", Tag.TAG_LONG)) {
+                continue;
+            }
+            for (ScoutMission.Result result : ScoutMission.Result.values()) {
+                if (result.name().equals(note.getString("Result"))) {
+                    reports.add(new ScoutReport(world, BlockPos.of(note.getLong("Source")), result, note.getLong("RecordedAt")));
+                    break;
+                }
+            }
+        }
+        return reports;
     }
 
     private static @Nullable ResourceLocation readLocation(CompoundTag tag, String key) {

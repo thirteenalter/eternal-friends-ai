@@ -53,5 +53,15 @@
   "message.eternalfriends.worksite_disabled": "That kind of work is disabled in the server settings.",
   "message.eternalfriends.worksite_denied": "A protection rule denied work here.",
   "message.eternalfriends.worksite_unverified": "Claim access and natural block origin could not be verified.",
-  "message.eternalfriends.worksite_allowed": "Permission preview passed. Gathering is still disabled."
+  "message.eternalfriends.worksite_allowed": "Permission preview passed. Gathering is still disabled.",
+  "message.eternalfriends.scout_idle": "No expedition is active.",
+  "message.eternalfriends.scout_paused": "The scout expedition is paused.",
+  "message.eternalfriends.scout_approach": "Checking the last sighting of %s.",
+  "message.eternalfriends.scout_return": "Returning after checking the %s sighting.",
+  "message.eternalfriends.scout_busy": "Your companion already has an active expedition.",
+  "message.eternalfriends.scout_start_failed": "Hold a learned sample with a nearby sighting inside your worksite. Your companion and route must be available.",
+  "message.eternalfriends.scout_located": "The scout returned after confirming the source.",
+  "message.eternalfriends.scout_missing": "The scout returned without confirming the source.",
+  "message.eternalfriends.scout_timed_out": "The scout could not complete the route in time.",
+  "message.eternalfriends.scout_canceled": "The scout expedition ended early."
 }
