@@ -25,3 +25,4 @@ GeckoLib 4.7.5 is required. Client checks remain for equipment rendering, animat
 
 - The landing check covers nearby hazards recognized by Minecraft pathfinding. A GameTest verified that an existing downed companion waits in the void with recovery paused while its owner is unavailable. Finding a landing in a live client, cross-dimension recall, and recovery of a missing companion remain open.
 - The first safe-wake GameTest failed because `NoAI` also prevented vanilla travel. The physics correction awaits verification in CI. Modded surface behavior and client downed physics remain unverified.
+- Cross-dimension companion travel is disabled pending a recoverable transfer. Vanilla portal and teleport paths can remove the source before the destination accepts it. Companion inventory should stay in the source dimension until there is a validated transfer path.

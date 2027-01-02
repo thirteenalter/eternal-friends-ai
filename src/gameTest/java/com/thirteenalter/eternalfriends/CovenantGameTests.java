@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -24,7 +25,9 @@ import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -349,6 +352,33 @@ public final class CovenantGameTests {
         } finally {
             level.getServer().getPlayerList().remove(owner);
         }
+    }
+
+    @GameTest(template = "covenant_test")
+    public static void rejectsUnmanagedTransfersWithoutRemovingTheCompanion(GameTestHelper helper) {
+        ServerPlayer owner = newPlayer(helper, "portal_owner");
+        login(owner);
+        helper.assertTrue(useLetter(owner).consumesAction(), "Initial summon failed");
+        var server = helper.getLevel().getServer();
+        var ledger = CovenantData.get(server);
+        Companion companion = ledger.loaded(server, owner.getUUID());
+        helper.assertTrue(companion != null, "Canonical companion missing");
+        companion.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+
+        var nether = server.getLevel(Level.NETHER);
+        helper.assertTrue(nether != null, "Nether unavailable in GameTest server");
+        Vec3 before = companion.position();
+        var transition = new DimensionTransition(nether, before, Vec3.ZERO, 0, 0, DimensionTransition.DO_NOTHING);
+        helper.assertTrue(!companion.canUsePortal(false) && companion.changeDimension(transition) == null,
+                "The companion accepted a vanilla portal transition");
+        helper.assertTrue(!companion.teleportTo(nether, before.x, before.y, before.z, Set.of(), 0, 0),
+                "Cross-dimension command teleport was accepted");
+        helper.assertTrue(!companion.isRemoved() && companion.level() == helper.getLevel()
+                        && companion.position().equals(before) && ledger.loaded(server, owner.getUUID()) == companion
+                        && companion.getMainHandItem().is(Items.IRON_SWORD)
+                        && nether.getEntity(companion.getUUID()) == null,
+                "Rejected transfer changed the companion, its inventory or its bond");
+        helper.succeed();
     }
 
     @GameTest(template = "covenant_test")

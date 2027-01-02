@@ -131,6 +131,7 @@ Minecraft 1.21.1, NeoForge 21.1.269, GeckoLib 4.7.5 and JDK 21. Build and test v
 | COMBAT-FRIENDLY | Development GameTests for indirect damage and melee targeting | Regression cases cover a player-owned arrow with no causing entity on its damage source and a hostile mock mob implementing `OwnableEntity`. Waiting for GitHub Actions. | NOT TESTED |
 | SOUL-COLLAPSE | Development GameTest with a registered test owner | Checks the default 100-tick Darkness, unchanged owner health and no replay after a repeated hit or NBT reload. Waiting for GitHub Actions. | NOT TESTED |
 | SOUL-SESSION | Manual client, dimension change, logout/login and respawn | The server now binds pending damage to the owner session. The client resets the overlay at player lifecycle events. Packet timing and rendering are unverified. | NOT TESTED |
+| PORTAL-REJECT | `rejectsUnmanagedTransfersWithoutRemovingTheCompanion` | Expect portal and command teleport rejection with the same companion, UUID and equipment in the source dimension. Waiting for GitHub Actions. | NOT TESTED |
 | OFFLINE-CLIENT | Launch the packaged alpha in a fresh NeoForge singleplayer world | Manual client startup, rendering, playback, and offline survival remain pending. | NOT TESTED |
 
 CI evidence: [original failure](https://github.com/thirteenalter/eternal-friends-ai/actions/runs/53200888313), [post-merge build](https://github.com/thirteenalter/eternal-friends-ai/actions/runs/53210432161), and [P0 landing build](https://github.com/thirteenalter/eternal-friends-ai/actions/runs/53230647933).

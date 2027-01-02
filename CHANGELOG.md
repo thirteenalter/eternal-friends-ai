@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Block vanilla cross-dimension portals and teleports for companions. Minecraft 1.21.1 can remove the source before confirming the destination accepted it. Same-dimension seal recall is available.
 - Keep gravity and block collision active for unmounted companions when goals are paused. Downed companions can land and complete recovery after reaching safe ground.
 - Coalesce Soul damage pulses for the current owner session across dimensions. Clear stale overlays on login, logout and respawn, and discard damage from previous or offline sessions.
 - Add a GameTest for the 100-tick Collapse Darkness effect, owner health, and repeated hits or NBT reload during the same cycle.

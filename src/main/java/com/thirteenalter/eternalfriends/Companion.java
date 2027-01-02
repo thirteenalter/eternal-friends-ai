@@ -2,6 +2,7 @@ package com.thirteenalter.eternalfriends;
 
 import com.thirteenalter.eternalfriends.core.Progression;
 import com.thirteenalter.eternalfriends.core.Recovery;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -23,6 +24,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 
 /** Server-owned entity. Missing chunks are never loaded or replaced speculatively. */
@@ -77,6 +79,23 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
                 && CovenantData.get(sl.getServer()).loaded(sl.getServer(), owner) == this;
     }
     @Override public boolean removeWhenFarAway(double distance){return false;}
+
+    @Override
+    public boolean canUsePortal(boolean allowPassengers) {
+        return false;
+    }
+
+    @Override
+    public Entity changeDimension(DimensionTransition transition) {
+        // Vanilla removes the source before the destination accepts the copy.
+        return transition.newLevel() == level() ? super.changeDimension(transition) : null;
+    }
+
+    @Override
+    public boolean teleportTo(ServerLevel destination, double x, double y, double z,
+                              Set<RelativeMovement> relativeMovement, float yaw, float pitch) {
+        return destination == level() && super.teleportTo(destination, x, y, z, relativeMovement, yaw, pitch);
+    }
 
     @Override
     public boolean isControlledByLocalInstance() {
