@@ -37,6 +37,7 @@
 - Pause AI before vanilla tick for unauthorized, offline, dead or cross-dimension owner; clear target/navigation. Pause downed recovery until owner is alive and in same dimension. This is a deliberate conservative gameplay policy pending runtime verification.
 - Add explicit GeckoLib geometry CI validation and failure log collection.
 - Add local upstream skill reference notes and repository reading policy (not full skill mirror).
+
 ### P0 placement safety
 
 - Validate the companion's actual bounding box and require safe, loaded landing space for summoning, recalling, and same-dimension void rescue. Reset movement and fall distance on arrival.

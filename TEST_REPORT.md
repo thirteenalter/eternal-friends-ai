@@ -108,16 +108,18 @@ Three consecutive standalone core and asset checks PASS (335464 assertions per r
 - PASS: `python scripts/verify-assets.py` and `python scripts/verify-geo.py`, 12 geometry textures, 6 layouts, 9 audio files.
 - BLOCKED: `bash gradlew clean build --stacktrace`, exit 1, UnknownHostException services.gradle.org before compilation.
 - NOT TESTED: new owner lifecycle AI gate, recovery pause across dimensions/death, CI changes, client/dedicated rendering and GameTests. Evidence in docs/patch-p0-evidence/.
+
 ## Post-merge build and P0 landing safety
 
 Minecraft 1.21.1, NeoForge 21.1.269, GeckoLib 4.7.5 and JDK 21. Build and test validation for subsequent changes runs in GitHub Actions.
 
 | ID | Revision / reproduction | Actual | Status |
 |---|---|---|---|
-| CI-OLD | GitHub Actions run 53200888313, authenticated build log | Gradle `:test` failed because no tests were discovered. The relocated standalone suite passed 335,464 assertions in that run. | FAIL (historical) |
+| CI-OLD | GitHub Actions run 53200888313, authenticated build log | Gradle `:test` failed because no tests were discovered. The standalone suite passed 335,464 assertions in that run. | FAIL (historical) |
 | CI-MAIN | GitHub Actions run 53210432161 on `a51a5ce` | Static assets, clean build, development GameTests and the distribution inspection and checksum step passed. GitHub listed the alpha artifact and build logs. | PASS |
 | MAIN-ARCHIVE | Inspect the prior local clean build of `a51a5ce` | The JAR contained compiled classes, all 54 source assets and the expected NeoForge and GeckoLib metadata. The archive contained no GameTest classes or fixture. SHA-256 `18f054cea2108df9cb751f6b13a17ed45044a6ebebe31e0a481d80b2b932380d`. | PASS |
-| LANDING | Run the existing development GameTests with the new hazardous-landing case | An earlier iteration selected a second landing from the fixture's existing terrain. The test now clears the extra layers. Verification of the revised case is pending in GitHub Actions. | NOT TESTED (revised case) |
+| LANDING | GitHub Actions run 53230647933 on `919338b` | Clean build, standalone suite, assets, and the development GameTest suite passed. The new GameTest covers rejecting hazardous landings before reserving an identity or consuming the letter. | PASS |
+| LANDING-ARTIFACT | Inspect and checksum the packaged alpha in the same CI run | GitHub reports success for distribution inspection, SHA-256 verification, and alpha artifact upload. | PASS |
 | OFFLINE-CLIENT | Launch the packaged alpha in a fresh NeoForge singleplayer world | Manual client startup, rendering, playback, and offline survival remain pending. | NOT TESTED |
 
-CI evidence: [original failure](https://github.com/thirteenalter/eternal-friends-ai/actions/runs/53200888313) and [post-merge build](https://github.com/thirteenalter/eternal-friends-ai/actions/runs/53210432161).
+CI evidence: [original failure](https://github.com/thirteenalter/eternal-friends-ai/actions/runs/53200888313), [post-merge build](https://github.com/thirteenalter/eternal-friends-ai/actions/runs/53210432161), and [P0 landing build](https://github.com/thirteenalter/eternal-friends-ai/actions/runs/53230647933).
