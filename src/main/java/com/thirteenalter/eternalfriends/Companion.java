@@ -281,7 +281,7 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
         BlockPos max = BlockPos.containing(Math.nextDown(bounds.maxX), Math.nextDown(bounds.maxY), Math.nextDown(bounds.maxZ));
         if (level.isOutsideBuildHeight(min.below()) || level.isOutsideBuildHeight(max)
                 || !level.getWorldBorder().isWithinBounds(bounds)
-                || !CovenantItem.landingChunksLoaded(level, min, max) || isInWall()) {
+                || !CovenantItem.chunksLoaded(level, min, max, 1) || isInWall()) {
             return false;
         }
         var path = new PathfindingContext(level, this);

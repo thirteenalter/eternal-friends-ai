@@ -9,6 +9,7 @@ import java.util.Arrays;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
@@ -16,6 +17,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -561,6 +563,26 @@ public final class CovenantGameTests {
                 "Reload permitted the same sample to be learned again");
         helper.assertValueEqual(companion.saveWithoutId(new CompoundTag()).getCompound("ResourceJournal"), lessons,
                 "The journal changed after NBT reload");
+
+        BlockPos ore = helper.absolutePos(new BlockPos(3, 2, 1));
+        helper.setBlock(3, 2, 1, Blocks.IRON_ORE);
+        helper.setBlock(3, 2, 2, Blocks.STONE);
+        owner.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(ore));
+        helper.assertValueEqual(commands.execute("eternalfriends survey", owner.createCommandSourceStack()), 0,
+                "Survey recorded ore through a wall");
+        helper.setBlock(3, 2, 2, Blocks.AIR);
+        helper.assertValueEqual(commands.execute("eternalfriends survey", owner.createCommandSourceStack()), 1,
+                "Survey did not record the visible block");
+        CompoundTag observed = companion.saveWithoutId(new CompoundTag());
+        var notes = observed.getCompound("ResourceJournal").getCompound("minecraft:raw_iron")
+                .getList("Observations", Tag.TAG_COMPOUND);
+        helper.assertTrue(notes.size() == 1 && notes.getCompound(0).getLong("Position") == ore.asLong(),
+                "The journal did not store the surveyed position");
+        companion.load(observed);
+        helper.assertValueEqual(commands.execute("eternalfriends survey", owner.createCommandSourceStack()), 0,
+                "Reload permitted the same observation to be recorded again");
+        helper.assertTrue(helper.getLevel().getBlockState(ore).is(Blocks.IRON_ORE) && sample.getCount() == 3,
+                "Survey changed the source block or sample stack");
         helper.succeed();
     }
 

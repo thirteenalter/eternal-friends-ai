@@ -5,7 +5,10 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
@@ -85,8 +88,11 @@ public final class ServerEvents {
         event.getDispatcher().register(Commands.literal("eternalfriends")
                 .then(Commands.literal("recover").executes(context -> recover(context.getSource().getPlayerOrException())))
                 .then(Commands.literal("learn").executes(context -> learn(context.getSource().getPlayerOrException())))
+                .then(Commands.literal("survey").executes(context -> survey(context.getSource().getPlayerOrException())))
                 .then(Commands.literal("inventory").executes(context -> inventory(context.getSource().getPlayerOrException())))
-                .then(Commands.literal("journal").executes(context -> showJournal(context.getSource().getPlayerOrException()))));
+                .then(Commands.literal("journal").executes(context -> showJournal(context.getSource().getPlayerOrException()))
+                        .then(Commands.argument("sample", ResourceLocationArgument.id()).executes(context ->
+                                showObservation(context.getSource().getPlayerOrException(), ResourceLocationArgument.getId(context, "sample"))))));
     }
 
     private static int learn(ServerPlayer player) {
@@ -94,8 +100,7 @@ public final class ServerEvents {
         if (companion == null) {
             return 0;
         }
-        if (!companion.canInteract(player) || companion.downed() || player.distanceToSqr(companion) > 36) {
-            player.sendSystemMessage(Component.translatable("message.eternalfriends.learn_nearby"));
+        if (!readyToTeach(player, companion)) {
             return 0;
         }
         Item sample = player.getMainHandItem().getItem();
@@ -117,12 +122,49 @@ public final class ServerEvents {
         return Command.SINGLE_SUCCESS;
     }
 
+    private static int survey(ServerPlayer player) {
+        Companion companion = loadedCompanion(player);
+        if (companion == null || !readyToTeach(player, companion)) {
+            return 0;
+        }
+        var journal = companion.resourceJournal();
+        ResourceJournal.SurveyResult result = journal.survey(player);
+        Component feedback = switch (result) {
+            case RECORDED -> journal.observationSummary(player.getMainHandItem().getItem());
+            case ALREADY_RECORDED -> Component.translatable("message.eternalfriends.survey_known");
+            case SAMPLE_UNKNOWN -> Component.translatable("message.eternalfriends.survey_sample");
+            case SOURCE_NOT_VISIBLE -> Component.translatable("message.eternalfriends.survey_source");
+        };
+        player.sendSystemMessage(feedback);
+        return result == ResourceJournal.SurveyResult.RECORDED ? Command.SINGLE_SUCCESS : 0;
+    }
+
+    private static boolean readyToTeach(ServerPlayer player, Companion companion) {
+        if (!companion.canInteract(player) || companion.downed() || player.distanceToSqr(companion) > 36) {
+            player.sendSystemMessage(Component.translatable("message.eternalfriends.learn_nearby"));
+            return false;
+        }
+        return true;
+    }
+
     private static int showJournal(ServerPlayer player) {
         Companion companion = loadedCompanion(player);
         if (companion == null) {
             return 0;
         }
         player.sendSystemMessage(companion.resourceJournal().summary());
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int showObservation(ServerPlayer player, ResourceLocation sample) {
+        Companion companion = loadedCompanion(player);
+        if (companion == null) {
+            return 0;
+        }
+        Component description = BuiltInRegistries.ITEM.getOptional(sample)
+                .map(companion.resourceJournal()::observationSummary)
+                .orElse(Component.translatable("message.eternalfriends.journal_no_observations"));
+        player.sendSystemMessage(description);
         return Command.SINGLE_SUCCESS;
     }
 

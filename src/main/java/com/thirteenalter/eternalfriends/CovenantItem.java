@@ -153,7 +153,7 @@ public final class CovenantItem extends Item {
         BlockPos min = BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ);
         BlockPos max = BlockPos.containing(Math.nextDown(bounds.maxX), Math.nextDown(bounds.maxY), Math.nextDown(bounds.maxZ));
         if (level.isOutsideBuildHeight(min.below()) || level.isOutsideBuildHeight(max)
-                || !level.getWorldBorder().isWithinBounds(bounds) || !landingChunksLoaded(level, min, max)) {
+                || !level.getWorldBorder().isWithinBounds(bounds) || !chunksLoaded(level, min, max, 1)) {
             return false;
         }
         for (BlockPos cell : BlockPos.betweenClosed(min, max)) {
@@ -172,12 +172,12 @@ public final class CovenantItem extends Item {
         return level.noCollision(companion, bounds);
     }
 
-    static boolean landingChunksLoaded(ServerLevel level, BlockPos min, BlockPos max) {
-        // The path-type check also reads the neighboring blocks around the landing.
-        int maxChunkX = SectionPos.blockToSectionCoord(max.getX() + 1);
-        int maxChunkZ = SectionPos.blockToSectionCoord(max.getZ() + 1);
-        for (int x = SectionPos.blockToSectionCoord(min.getX() - 1); x <= maxChunkX; x++) {
-            for (int z = SectionPos.blockToSectionCoord(min.getZ() - 1); z <= maxChunkZ; z++) {
+    static boolean chunksLoaded(ServerLevel level, BlockPos min, BlockPos max, int margin) {
+        // Landing callers include adjacent blocks used in path-type checks.
+        int maxChunkX = SectionPos.blockToSectionCoord(max.getX() + margin);
+        int maxChunkZ = SectionPos.blockToSectionCoord(max.getZ() + margin);
+        for (int x = SectionPos.blockToSectionCoord(min.getX() - margin); x <= maxChunkX; x++) {
+            for (int z = SectionPos.blockToSectionCoord(min.getZ() - margin); z <= maxChunkZ; z++) {
                 if (level.getChunkSource().getChunkNow(x, z) == null) {
                     return false;
                 }

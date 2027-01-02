@@ -31,5 +31,10 @@
   "message.eternalfriends.journal": "Resource yang sudah dipelajari: %s",
   "container.eternalfriends.companion_pack": "Tas Pendamping (Shift-klik)",
   "message.eternalfriends.inventory_nearby": "Dekati pendamping dalam jarak enam blok untuk membuka tasnya.",
-  "message.eternalfriends.inventory_locked": "Tas pendamping tidak dapat diverifikasi. Pulihkan cadangan data pemain yang konsisten sebelum mengambil barang."
+  "message.eternalfriends.inventory_locked": "Tas pendamping tidak dapat diverifikasi. Pulihkan cadangan data pemain yang konsisten sebelum mengambil barang.",
+  "message.eternalfriends.survey_known": "Sumber ini sudah tercatat di jurnal.",
+  "message.eternalfriends.survey_sample": "Pegang contoh yang telah dipelajari pendamping dalam mode Survival atau Adventure.",
+  "message.eternalfriends.survey_source": "Arahkan pandangan langsung ke blok sumber terdekat yang cocok dengan contoh di tangan.",
+  "message.eternalfriends.journal_no_observations": "Belum ada penampakan sumber untuk contoh ini.",
+  "message.eternalfriends.journal_observation": "Terakhir terlihat: %1$s di %4$s, %5$s, %6$s (%2$s, %3$s). Y tercatat: %7$s hingga %8$s."
 }

@@ -31,5 +31,10 @@
   "message.eternalfriends.journal": "Learned resources: %s",
   "container.eternalfriends.companion_pack": "Companion Pack (Shift-click)",
   "message.eternalfriends.inventory_nearby": "Move within six blocks of your companion to open its pack.",
-  "message.eternalfriends.inventory_locked": "The companion's storage could not be verified. Restore a consistent player backup before attempting retrieval."
+  "message.eternalfriends.inventory_locked": "The companion's storage could not be verified. Restore a consistent player backup before attempting retrieval.",
+  "message.eternalfriends.survey_known": "This source is already in the journal.",
+  "message.eternalfriends.survey_sample": "Hold a sample your companion has learned in Survival or Adventure mode.",
+  "message.eternalfriends.survey_source": "Look directly at a nearby source block that matches the held sample.",
+  "message.eternalfriends.journal_no_observations": "No source sightings for this sample.",
+  "message.eternalfriends.journal_observation": "Last sighting: %1$s at %4$s, %5$s, %6$s (%2$s, %3$s). Observed Y: %7$s to %8$s."
 }

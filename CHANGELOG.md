@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add a read-only `/eternalfriends survey` command. Record up to eight visible source sightings per learned sample, including dimensions, biomes, positions and observed Y ranges.
+- Record the clean build and passing sample ownership and persistence checks from GitHub Actions.
 - Add the owner-only companion pack with 27 slots and a permanent expansion to 54 at level 50. Save both inventories in the owner's player record and restrict the menu to shift-click transfers.
 - Record the green integration rerun for covenant ownership, dimension collisions, ordinary discard and Soul recovery snapshots.
 - Add `/eternalfriends learn` and `/eternalfriends journal`. A companion learns a supported sample held by its owner without consuming items or awarding XP. Lesson records survive save and reload.
