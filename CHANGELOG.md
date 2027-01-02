@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Verify every packaged class and resource against the clean Gradle outputs before hashing or uploading the alpha JAR. Keep a separate packaging log in CI.
 - Grant companion melee XP only after Minecraft confirms the kill. A canceled death grants no XP, and completed kills still use the saved combat cooldown.
 - Verify canceled deaths, confirmed melee kills, and the combat cooldown in a NeoForge GameTest. Record the passing build and checksum in `TEST_REPORT.md`.
 - Hold a companion at a fixed height below the world while a safe void rescue is unavailable. Keep its existing identity and pause downed recovery until it lands.
