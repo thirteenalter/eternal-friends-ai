@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Hold a companion at a fixed height below the world while a safe void rescue is unavailable. Keep its existing identity and pause downed recovery until it lands.
 - Require a changelog entry for every repository change before committing. Record the change and its impact in this file.
 
 ## 0.1.0-alpha development history

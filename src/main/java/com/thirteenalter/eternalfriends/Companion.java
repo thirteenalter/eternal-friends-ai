@@ -72,8 +72,12 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
     @Override public boolean removeWhenFarAway(double distance){return false;}
     @Override public boolean canAttack(LivingEntity target){
         ServerPlayer p=ownerPlayer();
-        return target instanceof Monster && target.level()==level() && !downed() && authorized()
+        return target instanceof Monster && target.level()==level() && !downed() && getY() > voidRescueHeight() && authorized()
                 && p!=null && p.isAlive() && p.level()==level() && Settings.COMBAT.get() && super.canAttack(target);
+    }
+
+    private double voidRescueHeight() {
+        return level().getMinBuildHeight() - 8.0;
     }
     @Override public boolean hurt(DamageSource source,float amount){
         if(level().isClientSide)return super.hurt(source,amount);
@@ -102,7 +106,8 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
         // Clear stale combat targets before vanilla AI gets a chance to act.
         if(level() instanceof ServerLevel){
             ServerPlayer activeOwner=ownerPlayer();
-            boolean active=authorized() && activeOwner!=null && activeOwner.isAlive() && activeOwner.level()==level();
+            boolean active=authorized() && activeOwner!=null && activeOwner.isAlive()
+                    && activeOwner.level()==level() && getY() > voidRescueHeight();
             setNoAi(downed() || !active);
             if(!active || downed() || (getTarget()!=null && !canAttack(getTarget()))){
                 setTarget(null);getNavigation().stop();
@@ -110,11 +115,21 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
         }
         super.tick();if(!(level() instanceof ServerLevel sl)||!authorized())return;
         ServerPlayer p=ownerPlayer();
-        if (getY() < sl.getMinBuildHeight() - 8 && p != null && p.level() == sl) {
-            BlockPos landing = CovenantItem.safeNear(sl, p, this);
-            if (landing != null) {
-                moveToLanding(landing, getYRot());
+        double rescueHeight = voidRescueHeight();
+        if (getY() <= rescueHeight) {
+            BlockPos landing = p != null && p.level() == sl ? CovenantItem.safeNear(sl, p, this) : null;
+            if (landing == null) {
+                // Keep the existing entity within reach of a later rescue and pause recovery here.
+                setNoAi(true);
+                getNavigation().stop();
+                setTarget(null);
+                setPos(getX(), rescueHeight, getZ());
+                setDeltaMovement(Vec3.ZERO);
+                fallDistance = 0;
+                pendingLoss = 0;
+                return;
             }
+            moveToLanding(landing, getYRot());
         }
         if(downed()){
             setTarget(null);getNavigation().stop();setNoAi(true);setDeltaMovement(0,getDeltaMovement().y,0);

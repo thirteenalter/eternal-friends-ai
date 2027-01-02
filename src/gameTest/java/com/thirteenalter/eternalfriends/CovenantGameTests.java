@@ -180,6 +180,35 @@ public final class CovenantGameTests {
     }
 
     @GameTest(template = "covenant_test")
+    public static void downedCompanionWaitsForVoidRescue(GameTestHelper helper) {
+        ServerPlayer owner = newPlayer(helper, "void_owner");
+        login(owner);
+        helper.assertTrue(useLetter(owner).consumesAction(), "Initial summon failed");
+        var level = helper.getLevel();
+        CovenantData data = CovenantData.get(level.getServer());
+        Companion companion = data.loaded(level.getServer(), owner.getUUID());
+        helper.assertTrue(companion != null, "Canonical companion missing");
+        companion.hurt(level.damageSources().generic(), 1000);
+        helper.assertTrue(companion.downed(), "Fatal hit did not collapse the companion");
+        int recoveryTicks = companion.saveWithoutId(new CompoundTag()).getInt("Recovery");
+
+        companion.setPos(companion.getX(), level.getMinBuildHeight() - 24, companion.getZ());
+        companion.setDeltaMovement(0, -1, 0);
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(companion.getY() == level.getMinBuildHeight() - 8,
+                    "Companion kept falling while its owner was unavailable");
+            helper.assertTrue(companion.getDeltaMovement().equals(Vec3.ZERO) && companion.isNoAi(),
+                    "Companion kept moving or using AI while waiting for rescue");
+            helper.assertTrue(data.loaded(level.getServer(), owner.getUUID()) == companion,
+                    "Void rescue changed the companion's identity");
+            helper.assertTrue(companion.downed(), "Companion woke in the void");
+            helper.assertValueEqual(companion.saveWithoutId(new CompoundTag()).getInt("Recovery"), recoveryTicks,
+                    "Recovery ticks while waiting for a safe landing");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "covenant_test")
     public static void readsLegacyLedgerAndPersistsReservationBeforePublication(GameTestHelper helper) throws IOException {
         Path directory = Files.createTempDirectory("eternalfriends-ledger-test");
         Path file = directory.resolve("ledger.dat");

@@ -23,4 +23,4 @@ Use the pinned toolchain and the official Gradle 9.2.1 wrapper JAR. The next run
 ## GeckoLib prototype blockers
 GeckoLib 4.7.5 is required. Client checks remain for equipment rendering, animation transitions, nameplates, head tracking, and downed pose. Twelve textures use six geometry layouts.
 
-- The landing check covers nearby hazards recognized by Minecraft pathfinding. Cross-dimension recall and the recovery of a missing companion still require reconciliation with the world save.
+- The landing check covers nearby hazards recognized by Minecraft pathfinding. A loaded companion can wait in the void until its owner and a safe landing are available. In-client rescue, cross-dimension recall, and recovery of a missing companion remain open.
