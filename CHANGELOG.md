@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Coalesce Soul damage pulses for the current owner session across dimensions. Clear stale overlays on login, logout and respawn, and discard damage from previous or offline sessions.
+- Add a GameTest for the 100-tick Collapse Darkness effect, owner health, and repeated hits or NBT reload during the same cycle.
 - Reject damage from a player or companion projectile even when the damage source omits the attacker. Exclude owned hostile mobs from companion targeting and melee.
 - Record the passing JAR content and checksum audit in the checklist and test report.
 - Pause the last recovery tick on hazardous ground. Allow the owner to recall the same downed companion within the dimension so it can wake after landing safely.

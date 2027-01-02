@@ -17,6 +17,7 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.OwnableEntity;
@@ -216,6 +217,36 @@ public final class CovenantGameTests {
                     "Recovery ticks while waiting for a safe landing");
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "covenant_test")
+    @SuppressWarnings("removal") // Minecraft 1.21.1 still provides this connected test player.
+    public static void collapseAppliesDarknessOnceWithoutDamagingOwner(GameTestHelper helper) {
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        try {
+            Vec3 position = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3, 1, 3)));
+            owner.moveTo(position.x, position.y, position.z, 0, 0);
+            helper.assertTrue(useLetter(owner).consumesAction(), "Initial summon failed");
+            var level = helper.getLevel();
+            var server = level.getServer();
+            Companion companion = CovenantData.get(server).loaded(server, owner.getUUID());
+            helper.assertTrue(companion != null, "Canonical companion missing");
+
+            float ownerHealth = owner.getHealth();
+            companion.hurt(level.damageSources().generic(), 1000);
+            var darkness = owner.getEffect(MobEffects.DARKNESS);
+            helper.assertTrue(companion.downed() && darkness != null && darkness.getDuration() == 100,
+                    "Collapse did not apply the default 100 ticks of Darkness");
+            helper.assertTrue(owner.getHealth() == ownerHealth, "Collapse damaged the owner");
+
+            owner.removeEffect(MobEffects.DARKNESS);
+            companion.hurt(level.damageSources().generic(), 1000);
+            companion.load(companion.saveWithoutId(new CompoundTag()));
+            helper.assertTrue(!owner.hasEffect(MobEffects.DARKNESS), "Damage or reload replayed Collapse");
+            helper.succeed();
+        } finally {
+            helper.getLevel().getServer().getPlayerList().remove(owner);
+        }
     }
 
     @GameTest(template = "covenant_test")

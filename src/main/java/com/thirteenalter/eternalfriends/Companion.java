@@ -41,6 +41,7 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
     private boolean stay;
     private int pulseCooldown, combatCooldown, distress;
     private float pendingLoss;
+    private ServerPlayer pulseRecipient;
     private Monster meleeTarget;
     private boolean meleeKillConfirmed;
     public Companion(EntityType<? extends PathfinderMob> type,Level level){super(type,level);setPersistenceRequired();}
@@ -100,7 +101,15 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
             return false;
         }
         float before=getHealth();boolean hit=super.hurt(source,amount*(float)(1-Progression.reduction(progress.level())));
-        if(!downed()&&hit&&getHealth()<before){pendingLoss=Math.min(getMaxHealth(),pendingLoss+before-getHealth());
+        if(!downed()&&hit&&getHealth()<before){
+            ServerPlayer recipient = ownerPlayer();
+            if (recipient != null && recipient.isAlive()) {
+                if (pulseRecipient != recipient) {
+                    pendingLoss = 0;
+                    pulseRecipient = recipient;
+                }
+                pendingLoss = Math.min(getMaxHealth(), pendingLoss + before - getHealth());
+            }
             if(source.getEntity() instanceof Monster m && canAttack(m))setTarget(m);
         }
         return hit;
@@ -109,7 +118,7 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
         if(level().isClientSide)return;
         if(!authorized()){super.die(source);return;}
         if(!recovery.collapse(Settings.RECOVERY.get()))return;
-        entityData.set(DOWN,true);setHealth(1);setNoAi(true);setTarget(null);getNavigation().stop();setDeltaMovement(Vec3.ZERO);pendingLoss=0;
+        entityData.set(DOWN,true);setHealth(1);setNoAi(true);setTarget(null);getNavigation().stop();setDeltaMovement(Vec3.ZERO);clearPendingLoss();
         ServerPlayer p=ownerPlayer();if(p!=null){
             int ticks=Settings.DARKNESS.get();var existing=p.getEffect(MobEffects.DARKNESS);
             if(ticks>0&&(existing==null||(existing.getAmplifier()==0&&existing.getDuration()<ticks)))p.addEffect(new MobEffectInstance(MobEffects.DARKNESS,ticks,0));
@@ -143,7 +152,7 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
                 setPos(getX(), rescueHeight, getZ());
                 setDeltaMovement(Vec3.ZERO);
                 fallDistance = 0;
-                pendingLoss = 0;
+                clearPendingLoss();
                 return;
             }
             moveToLanding(landing, getYRot());
@@ -159,8 +168,8 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
             return;
         }
         if(pulseCooldown>0)pulseCooldown--;if(combatCooldown>0)combatCooldown--;
-        if(p==null||!p.isAlive()||p.level()!=sl){pendingLoss=0;setTarget(null);getNavigation().stop();return;}
-        if(pendingLoss>0&&pulseCooldown==0){Resonance.send(p,0,Recovery.pulse(pendingLoss,getMaxHealth()));if(Settings.SOUL_AUDIO.get())p.playNotifySound(EternalFriends.PULSE.get(),SoundSource.PLAYERS,.4f,1);pendingLoss=0;pulseCooldown=12;}
+        flushDamagePulse(p);
+        if(p==null||!p.isAlive()||p.level()!=sl){setTarget(null);getNavigation().stop();return;}
         if(tickCount%20==0){
             float fraction=getHealth()/getMaxHealth();int next=Recovery.distress(fraction);
             if(next>distress){p.displayClientMessage(Component.translatable("message.eternalfriends.distress."+next),true);distress=next;}
@@ -176,6 +185,24 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
             if(!Settings.COMBAT.get()||p.level()!=sl||distanceToSqr(p)>400)setTarget(null);
             else if(p.getLastHurtByMob() instanceof Monster m && p.tickCount-p.getLastHurtByMobTimestamp()<100 && m.isAlive() && distanceToSqr(m)<144 && canAttack(m) && tickCount%40==0)setTarget(m);
         }
+    }
+
+    private void flushDamagePulse(ServerPlayer owner) {
+        if (owner == null || !owner.isAlive() || owner != pulseRecipient) {
+            clearPendingLoss();
+        } else if (pendingLoss > 0 && pulseCooldown == 0) {
+            Resonance.send(owner, 0, Recovery.pulse(pendingLoss, getMaxHealth()));
+            if (Settings.SOUL_AUDIO.get()) {
+                owner.playNotifySound(EternalFriends.PULSE.get(), SoundSource.PLAYERS, .4f, 1);
+            }
+            clearPendingLoss();
+            pulseCooldown = 12;
+        }
+    }
+
+    private void clearPendingLoss() {
+        pendingLoss = 0;
+        pulseRecipient = null;
     }
 
     private boolean canWakeHere(ServerLevel level) {
