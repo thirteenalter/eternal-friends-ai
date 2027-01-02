@@ -24,6 +24,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -409,6 +410,25 @@ public final class CovenantGameTests {
                         && companion.getMainHandItem().is(Items.IRON_SWORD)
                         && nether.getEntity(companion.getUUID()) == null,
                 "Rejected transfer changed the companion, its inventory or its bond");
+
+        // Track the test entity without adding a chunk ticket in the destination.
+        ArmorStand collision = new ArmorStand(nether, .5, 64, .5) {
+            @Override
+            public boolean isAlwaysTicking() { return true; }
+        };
+        collision.setUUID(companion.getUUID());
+        try {
+            helper.assertTrue(nether.addFreshEntity(collision) && nether.getEntity(companion.getUUID()) == collision,
+                    "Could not register a UUID collision in the Nether");
+            helper.assertTrue(ledger.loaded(server, owner.getUUID()) == null,
+                    "A UUID collision in a different dimension retained companion authority");
+            helper.assertTrue(!companion.hurt(helper.getLevel().damageSources().generic(), 1000),
+                    "A companion with an ambiguous UUID took damage");
+        } finally {
+            collision.discard();
+        }
+        helper.assertTrue(ledger.loaded(server, owner.getUUID()) == companion,
+                "Removing the conflicting entity did not restore authority to the same companion");
         helper.succeed();
     }
 
@@ -429,10 +449,19 @@ public final class CovenantGameTests {
 
             CovenantData data = CovenantData.load(file, legacy);
             helper.assertTrue(data.authorized(owner, oldToken), "Legacy owner and credential failed to load");
-            helper.assertTrue(data.reserve(owner, companion), "Could not persist summon reservation");
-            CovenantData reloaded = CovenantData.load(file, readLedger(file));
+            helper.assertTrue(data.reserve(owner, companion, Level.OVERWORLD.location()), "Could not persist summon reservation");
+            CompoundTag committed = readLedger(file);
+            helper.assertValueEqual(committed.getCompound("Dimensions").getString(owner.toString()),
+                    Level.OVERWORLD.location().toString(), "Reserved dimension immediately after write");
+            CompoundTag v1 = committed.copy();
+            v1.putInt("SchemaVersion", 1);
+            v1.remove("Dimensions");
+            helper.assertValueEqual(CovenantData.load(file, v1).companion(owner), companion,
+                    "Version 1 bond did not preserve its UUID");
+            CovenantData reloaded = CovenantData.load(file, committed);
             helper.assertValueEqual(reloaded.companion(owner), companion, "Reservation immediately after write");
-            helper.assertTrue(!reloaded.reserve(owner, UUID.randomUUID()), "Interrupted summon permitted a second UUID");
+            helper.assertTrue(!reloaded.reserve(owner, UUID.randomUUID(), Level.NETHER.location()),
+                    "Interrupted summon permitted a second UUID");
             helper.assertTrue(!reloaded.releaseRejectedSpawn(owner, UUID.randomUUID()), "Unrelated UUID released reservation");
             helper.assertTrue(reloaded.issue(owner, newToken), "Could not persist credential rotation");
             reloaded = CovenantData.load(file, readLedger(file));
@@ -448,6 +477,9 @@ public final class CovenantGameTests {
             CompoundTag unknownVersion = readLedger(file);
             unknownVersion.putInt("SchemaVersion", Integer.MAX_VALUE);
             helper.assertTrue(!CovenantData.load(file, unknownVersion).available(), "Unknown schema was accepted");
+            CompoundTag unknownDimension = readLedger(file);
+            unknownDimension.getCompound("Dimensions").putString(owner.toString(), "invalid dimension");
+            helper.assertTrue(!CovenantData.load(file, unknownDimension).available(), "Malformed dimension was accepted");
             helper.assertTrue(!CovenantData.createIfMissing(file).available(), "Failed read recreated an existing ledger");
             helper.assertTrue(Arrays.equals(original, Files.readAllBytes(file)), "Rejected writes altered the save");
 

@@ -10,13 +10,17 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.LevelResource;
 import org.jetbrains.annotations.Nullable;
@@ -27,17 +31,24 @@ public final class CovenantData extends SavedData {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String ID = "eternalfriends_covenants";
     private static final String SCHEMA = "SchemaVersion";
-    private static final int CURRENT_SCHEMA = 1;
+    private static final int CURRENT_SCHEMA = 2;
     private static final String CREDENTIALS = "Credentials";
     private static final String BONDS = "Bonds";
+    private static final String DIMENSIONS = "Dimensions";
 
     private final Path file;
     @Nullable
     private BondLedger ledger;
+    private Map<UUID, ResourceLocation> dimensions;
 
     private CovenantData(Path file, @Nullable BondLedger ledger) {
+        this(file, ledger, Map.of());
+    }
+
+    private CovenantData(Path file, @Nullable BondLedger ledger, Map<UUID, ResourceLocation> dimensions) {
         this.file = file;
         this.ledger = ledger;
+        this.dimensions = dimensions;
     }
 
     public static CovenantData get(MinecraftServer server) {
@@ -58,8 +69,10 @@ public final class CovenantData extends SavedData {
 
     static CovenantData load(Path file, CompoundTag tag) {
         var ledger = new BondLedger();
+        var dimensions = new HashMap<UUID, ResourceLocation>();
         try {
-            if (tag.contains(SCHEMA) && (!tag.contains(SCHEMA, Tag.TAG_INT) || tag.getInt(SCHEMA) != CURRENT_SCHEMA)) {
+            int schema = tag.getInt(SCHEMA);
+            if (tag.contains(SCHEMA) && (!tag.contains(SCHEMA, Tag.TAG_INT) || schema < 1 || schema > CURRENT_SCHEMA)) {
                 throw new IllegalArgumentException("Unsupported covenant schema");
             }
             if (!tag.contains(CREDENTIALS, Tag.TAG_COMPOUND) || !tag.contains(BONDS, Tag.TAG_COMPOUND)) {
@@ -75,6 +88,21 @@ public final class CovenantData extends SavedData {
                     throw new IllegalArgumentException("Duplicate companion or missing owner credential");
                 }
             }
+            if (schema == CURRENT_SCHEMA) {
+                if (!tag.contains(DIMENSIONS, Tag.TAG_COMPOUND)) {
+                    throw new IllegalArgumentException("Missing covenant dimension table");
+                }
+                CompoundTag origins = tag.getCompound(DIMENSIONS);
+                for (String key : origins.getAllKeys()) {
+                    UUID owner = readOwner(bonds, key);
+                    String value = origins.getString(key);
+                    ResourceLocation dimension = ResourceLocation.tryParse(value);
+                    if (!origins.contains(key, Tag.TAG_STRING) || dimension == null || !dimension.toString().equals(value)) {
+                        throw new IllegalArgumentException("Invalid covenant dimension");
+                    }
+                    dimensions.put(owner, dimension);
+                }
+            }
             if (!bonds.isEmpty()) {
                 markBoundWorld(file);
             }
@@ -85,7 +113,7 @@ public final class CovenantData extends SavedData {
             LOGGER.error("Covenants disabled because the bound world marker for {} could not be written", file, e);
             return new CovenantData(file, null);
         }
-        return new CovenantData(file, ledger);
+        return new CovenantData(file, ledger, Map.copyOf(dimensions));
     }
 
     private static UUID readOwner(CompoundTag table, String key) {
@@ -104,23 +132,26 @@ public final class CovenantData extends SavedData {
         if (ledger == null) {
             throw new IllegalStateException("Cannot save an unavailable covenant ledger");
         }
-        return encode(tag, ledger);
+        return encode(tag, ledger, dimensions);
     }
 
-    private static CompoundTag encode(CompoundTag tag, BondLedger ledger) {
+    private static CompoundTag encode(CompoundTag tag, BondLedger ledger, Map<UUID, ResourceLocation> dimensions) {
         var credentials = new CompoundTag();
         ledger.credentials().forEach((owner, token) -> credentials.putUUID(owner.toString(), token));
         var bonds = new CompoundTag();
         ledger.bonds().forEach((owner, companion) -> bonds.putUUID(owner.toString(), companion));
+        var origins = new CompoundTag();
+        dimensions.forEach((owner, dimension) -> origins.putString(owner.toString(), dimension.toString()));
         tag.putInt(SCHEMA, CURRENT_SCHEMA);
         tag.put(CREDENTIALS, credentials);
         tag.put(BONDS, bonds);
+        tag.put(DIMENSIONS, origins);
         return tag;
     }
 
-    private boolean commit(BondLedger staged) {
+    private boolean commit(BondLedger staged, Map<UUID, ResourceLocation> stagedDimensions) {
         var root = new CompoundTag();
-        root.put("data", encode(new CompoundTag(), staged));
+        root.put("data", encode(new CompoundTag(), staged, stagedDimensions));
         NbtUtils.addCurrentDataVersion(root);
         try {
             // Do not queue SavedData's asynchronous writer. A summon publishes the entity only
@@ -132,6 +163,7 @@ public final class CovenantData extends SavedData {
             return false;
         }
         ledger = staged;
+        dimensions = Map.copyOf(stagedDimensions);
         return true;
     }
 
@@ -188,14 +220,14 @@ public final class CovenantData extends SavedData {
         }
         BondLedger staged = ledger.copy();
         staged.issue(owner, token);
-        return commit(staged);
+        return commit(staged, dimensions);
     }
 
     public @Nullable UUID companion(UUID owner) {
         return ledger == null ? null : ledger.companion(owner);
     }
 
-    boolean reserve(UUID owner, UUID companion) {
+    boolean reserve(UUID owner, UUID companion, ResourceLocation dimension) {
         if (ledger == null) {
             return false;
         }
@@ -212,7 +244,9 @@ public final class CovenantData extends SavedData {
             LOGGER.error("Covenants disabled after a bound world marker write failure for {}", file, e);
             return false;
         }
-        return commit(staged);
+        var stagedDimensions = new HashMap<>(dimensions);
+        stagedDimensions.put(owner, dimension);
+        return commit(staged, stagedDimensions);
     }
 
     boolean releaseRejectedSpawn(UUID owner, UUID companion) {
@@ -220,7 +254,12 @@ public final class CovenantData extends SavedData {
             return false;
         }
         BondLedger staged = ledger.copy();
-        return staged.release(owner, companion) && commit(staged);
+        if (!staged.release(owner, companion)) {
+            return false;
+        }
+        var stagedDimensions = new HashMap<>(dimensions);
+        stagedDimensions.remove(owner);
+        return commit(staged, stagedDimensions);
     }
 
     public @Nullable Companion loaded(MinecraftServer server, UUID owner) {
@@ -229,13 +268,17 @@ public final class CovenantData extends SavedData {
             return null;
         }
         Companion found = null;
+        ResourceLocation dimension = dimensions.get(owner);
         for (var level : server.getAllLevels()) {
-            if (level.getEntity(id) instanceof Companion companion && owner.equals(companion.ownerId())) {
-                if (found != null) {
-                    return null;
-                }
-                found = companion;
+            Entity entity = level.getEntity(id);
+            if (entity == null) {
+                continue;
             }
+            if (found != null || !(entity instanceof Companion companion) || !owner.equals(companion.ownerId())
+                    || (dimension != null && !dimension.equals(level.dimension().location()))) {
+                return null;
+            }
+            found = companion;
         }
         return found;
     }

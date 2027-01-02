@@ -105,7 +105,7 @@ public final class CovenantItem extends Item {
         }
         companion.initialize(serverPlayer, serverPlayer.isShiftKeyDown());
         companion.moveToLanding(pos, serverPlayer.getYRot());
-        if (!ledger.reserve(owner, companion.getUUID())) {
+        if (!ledger.reserve(owner, companion.getUUID(), serverLevel.dimension().location())) {
             ServerEvents.reportUnavailable(serverPlayer);
             return InteractionResultHolder.fail(held);
         }

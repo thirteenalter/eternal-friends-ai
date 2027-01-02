@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Persist the spawn dimension for new covenant bonds. Reject ambiguous loaded UUIDs across dimensions, including wrong-owner or wrong-type entities with the same UUID. Continue reading legacy reservations without a dimension.
+- Record the passing ledger-loss and restore regression in CI.
 - Enforce companion ownership before vanilla entity interactions can rename or leash it. Extend the stolen-covenant GameTest through the normal interaction entry point.
 - Record the passing portal and teleport rejection regression in CI.
 - Keep unauthorized companions and ambiguous bonds out of vanilla death and equipment drops. Handle direct zero-health transitions through the same collapse gate as damage.
