@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Grant companion melee XP only after Minecraft confirms the kill. A canceled death grants no XP, and completed kills still use the saved combat cooldown.
 - Hold a companion at a fixed height below the world while a safe void rescue is unavailable. Keep its existing identity and pause downed recovery until it lands.
 - Record the verified CI cache restore and the passing GameTest for waiting in the void with an unavailable owner.
 - Require a changelog entry for every repository change before committing. Record the change and its impact in this file.

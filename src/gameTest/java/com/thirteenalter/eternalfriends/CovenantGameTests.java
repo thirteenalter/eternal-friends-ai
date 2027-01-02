@@ -17,6 +17,7 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -25,6 +26,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -206,6 +208,53 @@ public final class CovenantGameTests {
                     "Recovery ticks while waiting for a safe landing");
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "covenant_test")
+    @SuppressWarnings("removal") // Minecraft 1.21.1 still provides this connected test player.
+    public static void awardsXpOnlyForConfirmedMeleeKills(GameTestHelper helper) {
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        try {
+            Vec3 position = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3, 1, 3)));
+            owner.moveTo(position.x, position.y, position.z, 0, 0);
+            helper.assertTrue(useLetter(owner).consumesAction(), "Initial summon failed");
+            var server = helper.getLevel().getServer();
+            Companion companion = CovenantData.get(server).loaded(server, owner.getUUID());
+            helper.assertTrue(companion != null, "Canonical companion missing");
+
+            var savedByEvent = helper.spawn(EntityType.ZOMBIE, 2, 1, 3);
+            savedByEvent.setHealth(1);
+            Consumer<LivingDeathEvent> cancelDeath = event -> {
+                if (event.getEntity() == savedByEvent) {
+                    event.setCanceled(true);
+                }
+            };
+            NeoForge.EVENT_BUS.addListener(cancelDeath);
+            try {
+                helper.assertTrue(companion.doHurtTarget(savedByEvent) && savedByEvent.getHealth() == 0,
+                        "The canceled death case did not take lethal damage");
+                helper.assertValueEqual(companion.saveWithoutId(new CompoundTag()).getInt("XP"), 0,
+                        "A canceled death awarded XP");
+            } finally {
+                NeoForge.EVENT_BUS.unregister(cancelDeath);
+                savedByEvent.discard();
+            }
+
+            var killed = helper.spawn(EntityType.ZOMBIE, 2, 1, 3);
+            killed.setHealth(1);
+            helper.assertTrue(companion.doHurtTarget(killed), "The follow-up attack failed");
+            helper.assertValueEqual(companion.saveWithoutId(new CompoundTag()).getInt("XP"), 15,
+                    "A confirmed kill did not award XP");
+
+            var duringCooldown = helper.spawn(EntityType.ZOMBIE, 2, 1, 3);
+            duringCooldown.setHealth(1);
+            helper.assertTrue(companion.doHurtTarget(duringCooldown), "The attack during cooldown failed");
+            helper.assertValueEqual(companion.saveWithoutId(new CompoundTag()).getInt("XP"), 15,
+                    "A kill during cooldown awarded XP");
+            helper.succeed();
+        } finally {
+            helper.getLevel().getServer().getPlayerList().remove(owner);
+        }
     }
 
     @GameTest(template = "covenant_test")

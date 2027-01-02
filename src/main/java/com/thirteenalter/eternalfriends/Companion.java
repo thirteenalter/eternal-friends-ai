@@ -37,6 +37,8 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
     private boolean stay;
     private int pulseCooldown, combatCooldown, distress;
     private float pendingLoss;
+    private Monster meleeTarget;
+    private boolean meleeKillConfirmed;
     public Companion(EntityType<? extends PathfinderMob> type,Level level){super(type,level);setPersistenceRequired();}
     public static AttributeSupplier.Builder attributes(){return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,40).add(Attributes.ATTACK_DAMAGE,6).add(Attributes.MOVEMENT_SPEED,.29).add(Attributes.FOLLOW_RANGE,24);}
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder){super.defineSynchedData(builder);builder.define(SKIN,0);builder.define(DOWN,false);}
@@ -157,11 +159,45 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
             else if(p.getLastHurtByMob() instanceof Monster m && p.tickCount-p.getLastHurtByMobTimestamp()<100 && m.isAlive() && distanceToSqr(m)<144 && canAttack(m) && tickCount%40==0)setTarget(m);
         }
     }
-    @Override public boolean doHurtTarget(Entity target){
-        if(!(target instanceof Monster mob)||!canAttack(mob)||ownerPlayer()==null)return false;
-        boolean wasAlive=mob.isAlive();boolean result=super.doHurtTarget(target);
-        if(result&&wasAlive&&mob.isDeadOrDying()&&combatCooldown==0){combatCooldown=100;int gained=progress.award(15);if(gained>0){applyStats();ServerPlayer p=ownerPlayer();if(p!=null){p.sendSystemMessage(Component.translatable("message.eternalfriends.level",progress.level()));if(Settings.SOUL_AUDIO.get())p.playNotifySound(EternalFriends.LEVEL.get(),SoundSource.PLAYERS,.65f,1);}}}
-        return result;
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        if (meleeTarget != null || !(target instanceof Monster mob) || !mob.isAlive() || !canAttack(mob)) {
+            return false;
+        }
+        meleeTarget = mob;
+        boolean hit;
+        boolean killed;
+        try {
+            hit = super.doHurtTarget(target);
+            killed = meleeKillConfirmed;
+        } finally {
+            meleeTarget = null;
+            meleeKillConfirmed = false;
+        }
+        if (hit && killed && combatCooldown == 0) {
+            combatCooldown = 100;
+            if (progress.award(15) > 0) {
+                applyStats();
+                ServerPlayer player = ownerPlayer();
+                if (player != null) {
+                    player.sendSystemMessage(Component.translatable("message.eternalfriends.level", progress.level()));
+                    if (Settings.SOUL_AUDIO.get()) {
+                        player.playNotifySound(EternalFriends.LEVEL.get(), SoundSource.PLAYERS, .65f, 1);
+                    }
+                }
+            }
+        }
+        return hit;
+    }
+
+    @Override
+    public boolean killedEntity(ServerLevel level, LivingEntity victim) {
+        boolean allowLoot = super.killedEntity(level, victim);
+        // Vanilla calls this after NeoForge has had a chance to cancel the death.
+        if (allowLoot && victim == meleeTarget) {
+            meleeKillConfirmed = true;
+        }
+        return allowLoot;
     }
     private void applyStats(){getAttribute(Attributes.MAX_HEALTH).setBaseValue(Progression.health(progress.level()));getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(Progression.attack(progress.level()));}
     public void status(ServerPlayer p){p.displayClientMessage(Component.translatable("message.eternalfriends.status",getName(),progress.level(),progress.xp(),Progression.required(progress.level()),(int)getHealth(),(int)getMaxHealth(),(recovery.remaining()+19)/20),true);}
