@@ -1,7 +1,9 @@
 package com.thirteenalter.eternalfriends;
 
 import com.mojang.brigadier.Command;
+import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,9 +17,12 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class ServerEvents {
     private static final int RECOVER_COOLDOWN_TICKS = 20;
+    private final Map<ServerPlayer, SoulStatus> lastSoulStatus = new WeakHashMap<>();
 
     @SubscribeEvent
     public void login(PlayerEvent.PlayerLoggedInEvent event) {
@@ -29,6 +34,25 @@ public final class ServerEvents {
             reportUnavailable(player);
         } else if (data.credential(player.getUUID()) == null) {
             issueToInventory(player, data, EternalFriends.LETTER.get());
+        }
+    }
+
+    @SubscribeEvent
+    public void logout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            lastSoulStatus.remove(player);
+        }
+    }
+
+    @SubscribeEvent
+    public void syncSoulStatus(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % 20 != 0
+                || player.connection == null || !player.connection.hasChannel(SoulStatus.TYPE)) {
+            return;
+        }
+        SoulStatus status = SoulStatus.capture(player);
+        if (!status.equals(lastSoulStatus.put(player, status))) {
+            PacketDistributor.sendToPlayer(player, status);
         }
     }
 

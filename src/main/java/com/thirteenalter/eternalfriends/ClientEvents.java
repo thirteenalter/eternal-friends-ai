@@ -1,6 +1,9 @@
 package com.thirteenalter.eternalfriends;
+import com.thirteenalter.eternalfriends.core.Recovery;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
@@ -15,9 +18,20 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 public final class ClientEvents {
     private static long until;
     private static float strength;
+    private static SoulStatus soulStatus;
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> Resonance.clientReceiver(ClientEvents::receivePulse));
+        event.enqueueWork(() -> {
+            Resonance.clientReceiver(ClientEvents::receivePulse);
+            SoulStatus.clientReceiver(ClientEvents::receiveSoulStatus);
+        });
+    }
+
+    private static void receiveSoulStatus(SoulStatus status, Player recipient) {
+        if (recipient != null && recipient == Minecraft.getInstance().player && status.owner().equals(recipient.getUUID())
+                && status.remainingTicks() >= SoulStatus.UNAVAILABLE && status.remainingTicks() <= Recovery.MAX_DURATION_TICKS) {
+            soulStatus = status;
+        }
     }
 
     private static void receivePulse(Resonance pulse, Player recipient) {
@@ -31,10 +45,16 @@ public final class ClientEvents {
     }
 
     @SubscribeEvent
-    public static void onLogin(ClientPlayerNetworkEvent.LoggingIn event) { clearPulse(); }
+    public static void onLogin(ClientPlayerNetworkEvent.LoggingIn event) {
+        clearPulse();
+        soulStatus = null;
+    }
 
     @SubscribeEvent
-    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) { clearPulse(); }
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        clearPulse();
+        soulStatus = null;
+    }
 
     @SubscribeEvent
     public static void onRespawn(ClientPlayerNetworkEvent.Clone event) { clearPulse(); }
@@ -49,7 +69,22 @@ public final class ClientEvents {
         float t=Math.clamp((until-System.nanoTime())/600_000_000f,0,1);if(t<=0)return;
         int w=g.guiWidth(),h=g.guiHeight(),a=(int)(100*t*strength);if(w<24||h<24)return;
         for(int i=0;i<12;i++){int c=((int)(a*(12-i)/12f)<<24)|0x268cff;g.fill(i,i,w-i,i+1,c);g.fill(i,h-i-1,w-i,h-i,c);g.fill(i,i+1,i+1,h-i-1,c);g.fill(w-i-1,i+1,w-i,h-i-1,c);}
-    });}
+    });e.registerAboveAll(EternalFriends.id("soul_status"),(graphics, delta)->drawSoulStatus(graphics));}
+
+    private static void drawSoulStatus(GuiGraphics graphics) {
+        Minecraft client = Minecraft.getInstance();
+        SoulStatus status = soulStatus;
+        if (client.player == null || client.options.hideGui || status == null || status.companion() == null
+                || status.remainingTicks() == 0 || !status.owner().equals(client.player.getUUID())) {
+            return;
+        }
+        Component text = status.remainingTicks() == SoulStatus.UNAVAILABLE
+                ? Component.translatable("hud.eternalfriends.soul_unavailable")
+                : Component.translatable(status.paused() ? "hud.eternalfriends.recovery_paused" : "hud.eternalfriends.recovery",
+                        (status.remainingTicks() + 19) / 20);
+        int x = Math.max(4, graphics.guiWidth() - client.font.width(text) - 8);
+        graphics.drawString(client.font, text, x, 8, 0xFF9CC3FF, true);
+    }
     static final class Renderer extends software.bernie.geckolib.renderer.GeoEntityRenderer<Companion> {
         Renderer(EntityRendererProvider.Context ctx){super(ctx,new RoyalModel());this.shadowRadius=.4f;}
     }

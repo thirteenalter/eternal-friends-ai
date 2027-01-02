@@ -16,5 +16,8 @@
   "message.eternalfriends.level": "Your companion reached level %s!",
   "message.eternalfriends.status": "%s | Lv %s | XP %s/%s | HP %s/%s | Recovery: %ss",
   "message.eternalfriends.stay": "Companion: I will stay here.",
-  "message.eternalfriends.follow": "Companion: I will follow you."
+  "message.eternalfriends.follow": "Companion: I will follow you.",
+  "hud.eternalfriends.recovery": "Soul recovery: %ss",
+  "hud.eternalfriends.recovery_paused": "Soul recovery paused: %ss",
+  "hud.eternalfriends.soul_unavailable": "Companion status unavailable"
 }

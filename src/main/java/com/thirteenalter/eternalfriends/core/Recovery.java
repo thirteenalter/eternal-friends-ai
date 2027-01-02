@@ -1,10 +1,11 @@
 package com.thirteenalter.eternalfriends.core;
 
 public final class Recovery {
+    public static final int MAX_DURATION_TICKS = 72_000;
     private int remaining, duration;
     private long cycle;
     public Recovery(int remaining, int duration, long cycle) {
-        this.duration=Math.clamp(duration,1,72000);
+        this.duration=Math.clamp(duration,1,MAX_DURATION_TICKS);
         this.remaining=Math.clamp(remaining,0,this.duration);
         this.cycle=Math.max(0,cycle);
     }
@@ -14,7 +15,7 @@ public final class Recovery {
     public long cycle(){return cycle;}
     public boolean collapse(int ticks) {
         if(downed()) return false;
-        duration=Math.clamp(ticks,1,72000); remaining=duration;
+        duration=Math.clamp(ticks,1,MAX_DURATION_TICKS); remaining=duration;
         if(cycle<Long.MAX_VALUE) cycle++;
         return true;
     }

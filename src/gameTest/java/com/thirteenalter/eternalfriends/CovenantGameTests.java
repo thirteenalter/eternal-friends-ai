@@ -184,6 +184,10 @@ public final class CovenantGameTests {
         helper.assertTrue(!original.hurt(level.damageSources().generic(), 1000), "Downed companion took damage again");
         CompoundTag before = original.saveWithoutId(new CompoundTag());
         original.discard();
+        SoulStatus missingStatus = SoulStatus.capture(owner);
+        helper.assertTrue(original.getUUID().equals(missingStatus.companion())
+                        && missingStatus.remainingTicks() == SoulStatus.UNAVAILABLE && missingStatus.paused(),
+                "An unavailable companion reported a recovery time");
 
         owner.setItemInHand(InteractionHand.MAIN_HAND, letter);
         helper.assertTrue(useLetter(owner) == InteractionResult.FAIL, "Missing companion was replaced");
@@ -369,6 +373,10 @@ public final class CovenantGameTests {
                     "The downed companion must land on magma without waking");
             helper.assertValueEqual(companion.saveWithoutId(new CompoundTag()).getInt("Recovery"), 1,
                     "Last recovery tick on unsafe ground");
+            SoulStatus paused = SoulStatus.capture(owner);
+            helper.assertTrue(owner.getUUID().equals(paused.owner()) && companion.getUUID().equals(paused.companion())
+                            && paused.remainingTicks() == 1 && paused.paused(),
+                    "The Soul snapshot did not report the actual paused timer");
 
             owner.setShiftKeyDown(true);
             var recall = EternalFriends.SEAL.get().use(level, owner, InteractionHand.MAIN_HAND);
@@ -380,6 +388,9 @@ public final class CovenantGameTests {
             helper.assertTrue(companion.onGround() && !companion.downed() && companion.getHealth() == companion.getMaxHealth(),
                     "The companion did not wake after reaching safe ground");
             helper.assertTrue(data.loaded(level.getServer(), owner.getUUID()) == companion, "Recall replaced the companion");
+            SoulStatus recovered = SoulStatus.capture(owner);
+            helper.assertTrue(recovered.remainingTicks() == 0 && !recovered.paused(),
+                    "The Soul snapshot still reported recovery after waking");
             helper.succeed();
         } finally {
             level.getServer().getPlayerList().remove(owner);

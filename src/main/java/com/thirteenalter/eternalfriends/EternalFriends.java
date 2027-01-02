@@ -30,7 +30,7 @@ public final class EternalFriends {
     private static DeferredHolder<SoundEvent,SoundEvent> sound(String path){return SOUNDS.register(path,()->SoundEvent.createVariableRangeEvent(id(path)));}
     public EternalFriends(IEventBus bus, ModContainer container){
         ENTITIES.register(bus); ITEMS.register(bus); SOUNDS.register(bus);
-        bus.addListener(this::attributes); bus.addListener(Resonance::register);
+        bus.addListener(this::attributes); bus.addListener(Resonance::register); bus.addListener(SoulStatus::register);
         container.registerConfig(ModConfig.Type.SERVER, Settings.SPEC);
         NeoForge.EVENT_BUS.register(new ServerEvents());
     }

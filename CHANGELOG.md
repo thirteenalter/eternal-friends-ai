@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Show the server's recovery timer and pause state in the Soul HUD. Unloaded companions report unavailable status, and status updates play no pulse, sound or Darkness.
+- Record passing `/kill` and orphan death regressions from GitHub Actions.
 - Persist the spawn dimension for new covenant bonds. Reject ambiguous loaded UUIDs across dimensions, including wrong-owner or wrong-type entities with the same UUID. Continue reading legacy reservations without a dimension.
 - Record the passing ledger-loss and restore regression in CI.
 - Enforce companion ownership before vanilla entity interactions can rename or leash it. Extend the stolen-covenant GameTest through the normal interaction entry point.

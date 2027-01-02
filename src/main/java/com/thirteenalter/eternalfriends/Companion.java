@@ -59,6 +59,13 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
     public UUID ownerId(){return owner;}
     public int skin(){return entityData.get(SKIN);}
     public boolean downed(){return entityData.get(DOWN);}
+    int recoveryTicks() { return recovery.remaining(); }
+
+    boolean isRecoveryPaused(ServerPlayer player) {
+        return downed() && (player == null || !player.isAlive() || player.level() != level() || getY() <= voidRescueHeight()
+                || (recovery.remaining() == 1 && level() instanceof ServerLevel level && !canWakeHere(level)));
+    }
+
     public void setStay(boolean value){stay=value;if(value)getNavigation().stop();}
 
     void moveToLanding(BlockPos pos, float yaw) {
@@ -207,8 +214,7 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
         }
         if(downed()){
             setTarget(null);getNavigation().stop();setNoAi(true);setDeltaMovement(0,getDeltaMovement().y,0);
-            if(p==null||!p.isAlive()||p.level()!=sl)return;
-            if (recovery.remaining() == 1 && !canWakeHere(sl)) {
+            if (isRecoveryPaused(p)) {
                 return;
             }
             boolean complete=recovery.tick(true);setHealth(Math.max(1,getMaxHealth()*recovery.fraction()));

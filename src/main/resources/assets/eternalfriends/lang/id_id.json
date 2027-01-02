@@ -16,5 +16,8 @@
   "message.eternalfriends.level": "Pendampingmu mencapai level %s!",
   "message.eternalfriends.status": "%s | Lv %s | EXP %s/%s | HP %s/%s | Pemulihan: %s detik",
   "message.eternalfriends.stay": "Pendamping: Aku akan menunggu di sini.",
-  "message.eternalfriends.follow": "Pendamping: Aku akan mengikutimu."
+  "message.eternalfriends.follow": "Pendamping: Aku akan mengikutimu.",
+  "hud.eternalfriends.recovery": "Pemulihan jiwa: %s dtk",
+  "hud.eternalfriends.recovery_paused": "Pemulihan jiwa dijeda: %s dtk",
+  "hud.eternalfriends.soul_unavailable": "Status pendamping tidak tersedia"
 }
