@@ -23,7 +23,7 @@ Repository: `thirteenalter/eternal-friends-ai`. Baseline: `EternalFriendsAI-0.1.
 - [ ] Validate same-dimension recall and void rescue in the client.
 - [ ] Implement safe dimension transfer and identity recovery after canonical persistence tests. Avoid force-loading chunks.
 - [ ] Combat security: validate target permissions on every attack, no friendly fire (including indirect/projectile/modded attacks), no passive/pet/player harm; check owner offline, dimension change, stay/guard behavior and AI tick ordering. Review whether `super.tick()` can execute AI before offline/authorization checks. No assertion that these risks are reproduced bugs until tested.
-- [ ] Verify that canceled deaths grant no combat XP and confirmed melee kills respect the saved cooldown. CI validation pending.
+- [x] Verify that canceled deaths grant no combat XP, confirmed melee kills grant 15 XP, and further kills during the cooldown grant no additional XP. [GameTest results](https://github.com/thirteenalter/eternal-friends-ai/actions/runs/53272502091).
 - [ ] Soul critical path: test actual HP loss vs canceled/zero/absorbed damage, threshold hysteresis, pulse coalescing and rate limits, owner-only routing in all dimensions, no player HP damage, Darkness default 100 ticks exactly once per down cycle (0 disables, preserve stronger/longer external Darkness). Separate persistent snapshots from one-shot event IDs, validate owner/companion UUID and cycle, avoid replay at reconnect/reload. `Resonance` currently transmits only kind/intensity; no IDs or snapshot. `ClientEvents` currently holds static overlay state; test/reset across world and connection changes. Add real recovery timer from server; no fake timer. Test two owners, offline, death/respawn, packet flood and accessibility.
 
 ## P1 — Missing core gameplay (build and test each submodule)
@@ -50,7 +50,7 @@ Repository: `thirteenalter/eternal-friends-ai`. Baseline: `EternalFriendsAI-0.1.
 - [ ] Configuration presets Balanced/Casual/Overpowered, all documented settings, complete EN/ID localization, tags/loot/advancements, resource and dependency validation.
 
 ## P3 — Mandatory release gates
-- [x] Build Success for `bbac6d9`: clean build, core suite, five GameTests, resource checks, distribution inspection and checksum passed in GitHub Actions.
+- [x] Build Success for `addb599`: clean build, core suite, six GameTests, resource checks, distribution inspection and checksum passed in GitHub Actions.
 - [ ] Runtime Success: same JAR/hash loads client and dedicated server without blocking crash; no client-only linkage in dedicated server.
 - [ ] Functional Success: run mandatory matrix from V2.3 sections 30, 32, 33, 34; cover multiplayer with at least two owners, LAN, relog, restart, void, removal, cross-dimension, inventory and protections, network validation, actual milestone effects, asset playback. Include negative and regression tests; profile ticks, memory, paths, packet rates, chunk tickets and entity counts. No open critical/high save or duplication issues.
 - [ ] Gameplay Validation: new survival world, genuine first resource, tool progression, expeditions, leveling, balancing and multiplayer playtest. Manual human results must be distinguished from automation. Do not claim 100% bug-free.

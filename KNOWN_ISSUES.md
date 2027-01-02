@@ -1,6 +1,6 @@
 # Known issues / release blockers — 0.1.0-alpha
 
-**Alpha.** The clean build and five GameTests passed in CI on `bbac6d9`. Packaged client startup and survival play are still unverified. Current gameplay scope is singleplayer offline. Use a disposable world.
+**Alpha.** The clean build and six GameTests passed in CI on `addb599`. Packaged client startup and survival play are still unverified. Current gameplay scope is singleplayer offline. Use a disposable world.
 
 ## Scope and explicit gaps against V2.3
 - Foundation: right-click or sneak-click selects gender and randomizes skin. The selection GUI, custom names, appearance preview and portal sequence are absent. Physical copies of old credentials may remain after rotation. Repeated recovery of the same item is limited to once per second per player.
