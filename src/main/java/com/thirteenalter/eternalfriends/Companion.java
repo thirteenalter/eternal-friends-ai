@@ -76,6 +76,8 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
     @Nullable GlobalPos home() { return home; }
     @Nullable GlobalPos worksite() { return worksite; }
     int recoveryTicks() { return recovery.remaining(); }
+    long recoveryCycle() { return recovery.cycle(); }
+    int soulDistress() { return downed() ? 0 : distress; }
 
     boolean isRecoveryPaused(ServerPlayer player) {
         return downed() && (player == null || !player.isAlive() || player.level() != level() || getY() <= voidRescueHeight()
@@ -268,11 +270,11 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
             setHealth(Math.max(1, getHealth()));
             return;
         }
-        entityData.set(DOWN,true);setHealth(1);setNoAi(true);setTarget(null);getNavigation().stop();setDeltaMovement(Vec3.ZERO);clearPendingLoss();
+        entityData.set(DOWN,true);setHealth(1);setNoAi(true);setTarget(null);getNavigation().stop();setDeltaMovement(Vec3.ZERO);clearPendingLoss();distress=0;
         ServerPlayer p=ownerPlayer();if(p!=null){
             int ticks=Settings.DARKNESS.get();var existing=p.getEffect(MobEffects.DARKNESS);
             if(ticks>0&&(existing==null||(existing.getAmplifier()==0&&existing.getDuration()<ticks)))p.addEffect(new MobEffectInstance(MobEffects.DARKNESS,ticks,0));
-            notifyOwner(p,1,1,"message.eternalfriends.collapse",EternalFriends.COLLAPSE.get());
+            notifyOwner(p, Resonance.COLLAPSE, 1, "message.eternalfriends.collapse");
         }
     }
 
@@ -286,8 +288,10 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
         }
     }
 
-    private void notifyOwner(ServerPlayer p,int kind,float intensity,String message,net.minecraft.sounds.SoundEvent sound){
-        Resonance.send(p,kind,intensity);p.sendSystemMessage(Component.translatable(message));if(Settings.SOUL_AUDIO.get())p.playNotifySound(sound,SoundSource.PLAYERS,.65f,1);
+    private void notifyOwner(ServerPlayer owner, int kind, float intensity, String message) {
+        if (!Resonance.send(this, owner, kind, intensity)) {
+            owner.sendSystemMessage(Component.translatable(message));
+        }
     }
     @Override public void tick(){
         // Clear stale combat targets before vanilla AI gets a chance to act.
@@ -327,19 +331,19 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
                 return;
             }
             boolean complete=recovery.tick(true);setHealth(Math.max(1,getMaxHealth()*recovery.fraction()));
-            if(complete){entityData.set(DOWN,false);setNoAi(false);setHealth(getMaxHealth());notifyOwner(p,2,.7f,"message.eternalfriends.recovered",EternalFriends.RECOVER.get());}
+            if(complete){entityData.set(DOWN,false);setNoAi(false);setHealth(getMaxHealth());notifyOwner(p,Resonance.RECOVERED,.7f,"message.eternalfriends.recovered");}
             return;
         }
         if(pulseCooldown>0)pulseCooldown--;if(combatCooldown>0)combatCooldown--;
         flushDamagePulse(p);
+        if (tickCount % 20 == 0) {
+            updateDistress();
+        }
         if(p==null||!p.isAlive()||p.level()!=sl){setTarget(null);getNavigation().stop();return;}
         if (stay && tickCount % 20 == 0 && getTarget() != null && doHurtTarget(getTarget())) {
             swing(InteractionHand.MAIN_HAND);
         }
         if(tickCount%20==0){
-            float fraction=getHealth()/getMaxHealth();int next=Recovery.distress(fraction);
-            if(next>distress){p.displayClientMessage(Component.translatable("message.eternalfriends.distress."+next),true);distress=next;}
-            else if(next<distress&&fraction>=switch(distress){case 3->.13f;case 2->.28f;default->.53f;})distress=next;
             if(getHealth()<getMaxHealth()&&getTarget()==null)heal(1);
             if(p.level()==sl&&distanceToSqr(p)<=144&&Settings.AURA.get()){
                 if(progress.level()>=10)p.addEffect(new MobEffectInstance(MobEffects.REGENERATION,45,0,true,false));
@@ -353,14 +357,20 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
         }
     }
 
+    private void updateDistress() {
+        float fraction = getHealth() / getMaxHealth();
+        int next = Recovery.distress(fraction);
+        float recoveryThreshold = switch (distress) { case 3 -> .13f; case 2 -> .28f; default -> .53f; };
+        if (next > distress || (next < distress && fraction >= recoveryThreshold)) {
+            distress = next;
+        }
+    }
+
     private void flushDamagePulse(ServerPlayer owner) {
         if (owner == null || !owner.isAlive() || owner != pulseRecipient) {
             clearPendingLoss();
         } else if (pendingLoss > 0 && pulseCooldown == 0) {
-            Resonance.send(owner, 0, Recovery.pulse(pendingLoss, getMaxHealth()));
-            if (Settings.SOUL_AUDIO.get()) {
-                owner.playNotifySound(EternalFriends.PULSE.get(), SoundSource.PLAYERS, .4f, 1);
-            }
+            Resonance.send(this, owner, Resonance.DAMAGE, Recovery.pulse(pendingLoss, getMaxHealth()));
             clearPendingLoss();
             pulseCooldown = 12;
         }

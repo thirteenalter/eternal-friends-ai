@@ -27,6 +27,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -286,6 +287,31 @@ public final class CovenantGameTests {
             helper.assertTrue(!companion.isRemoved() && companion.getMainHandItem().is(Items.IRON_SWORD)
                             && CovenantData.get(server).loaded(server, owner.getUUID()) == companion,
                     "Kill command removed the bond or dropped its equipment");
+
+            CompoundTag active = companion.saveWithoutId(new CompoundTag());
+            active.putInt("Recovery", 0);
+            companion.load(active);
+            companion.invulnerableTime = 0;
+            owner.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 160, 1));
+            companion.hurt(level.damageSources().generic(), 1000);
+            darkness = owner.getEffect(MobEffects.DARKNESS);
+            helper.assertTrue(companion.downed() && darkness != null && darkness.getAmplifier() == 1
+                    && darkness.getDuration() == 160, "Collapse replaced stronger external Darkness");
+
+            active = companion.saveWithoutId(new CompoundTag());
+            active.putInt("Recovery", 0);
+            companion.load(active);
+            companion.invulnerableTime = 0;
+            owner.removeEffect(MobEffects.DARKNESS);
+            int duration = Settings.DARKNESS.get();
+            try {
+                Settings.DARKNESS.set(0);
+                companion.hurt(level.damageSources().genericKill(), Float.MAX_VALUE);
+                helper.assertTrue(companion.downed() && !owner.hasEffect(MobEffects.DARKNESS),
+                        "Collapse applied Darkness when the server disabled it");
+            } finally {
+                Settings.DARKNESS.set(duration);
+            }
             helper.succeed();
         } finally {
             helper.getLevel().getServer().getPlayerList().remove(owner);

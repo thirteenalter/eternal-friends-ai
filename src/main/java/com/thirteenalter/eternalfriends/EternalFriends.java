@@ -46,6 +46,7 @@ public final class EternalFriends {
         MENUS.register(bus); ATTACHMENTS.register(bus);
         bus.addListener(this::attributes); bus.addListener(Resonance::register); bus.addListener(SoulStatus::register);
         container.registerConfig(ModConfig.Type.SERVER, Settings.SPEC);
+        container.registerConfig(ModConfig.Type.CLIENT, ClientSettings.SPEC);
         NeoForge.EVENT_BUS.register(new ServerEvents());
     }
     private void attributes(EntityAttributeCreationEvent e){e.put(COMPANION.get(),Companion.attributes().build());}
