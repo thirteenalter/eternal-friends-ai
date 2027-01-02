@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Let scouts verify a safe adjacent approach when the original observation spot is blocked. Use the companion's safe departure position when no rendezvous near the owner is available.
 - Add per-client Soul pulse intensity, heartbeat volume, reduced motion, critical warnings and recovery display controls. Use recovery cycle IDs and damage tick ordering to reject repeated one-shot effects.
 - Preserve server Darkness independently of the client's Soul settings. Add coverage for disabled Darkness and stronger external effects.
 - Add a persistent read-only scout expedition. A companion walks to a previously observed source inside its worksite, verifies line of sight, returns, and records the result in its journal.

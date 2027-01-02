@@ -842,8 +842,15 @@ public final class CovenantGameTests {
             helper.assertValueEqual(commands.execute("eternalfriends survey", owner.createCommandSourceStack()), 1, "Survey ore");
             owner.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(4, 1, 4))));
             Vec3 startingPosition = companion.position();
+            var target = companion.resourceJournal().scoutTarget(owner);
+            helper.assertTrue(target != null && target.source().pos().equals(source), "The surveyed target was unavailable");
+            helper.assertTrue(companion.canInteract(owner) && owner.distanceToSqr(companion) <= 36,
+                    "The owner was not within command range");
+            helper.assertTrue(ExpeditionProtection.canScoutAt(level, companion, source)
+                            && ExpeditionProtection.canScoutAt(level, companion, target.vantage()),
+                    "The observed source or vantage was outside the worksite");
             helper.assertValueEqual(commands.execute("eternalfriends expedition scout", owner.createCommandSourceStack()), 1,
-                    "Scout did not start");
+                    "Scout could not find a safe approach and rendezvous");
             helper.assertValueEqual(commands.execute("eternalfriends expedition scout", owner.createCommandSourceStack()), 0,
                     "A second expedition started concurrently");
             companion.load(companion.saveWithoutId(new CompoundTag()));

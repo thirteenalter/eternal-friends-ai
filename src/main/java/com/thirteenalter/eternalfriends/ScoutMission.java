@@ -1,6 +1,7 @@
 package com.thirteenalter.eternalfriends;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -52,14 +53,40 @@ final class ScoutMission {
         ServerLevel level = owner.serverLevel();
         BlockPos source = target.source().pos();
         if (!target.source().dimension().equals(level.dimension())
-                || !ExpeditionProtection.canScoutAt(level, companion, source)
-                || !ExpeditionProtection.canScoutAt(level, companion, target.vantage())
-                || companion.distanceToSqr(Vec3.atBottomCenterOf(target.vantage())) > 24 * 24
-                || !CovenantItem.canLand(level, companion, target.vantage())) {
+                || !ExpeditionProtection.canScoutAt(level, companion, source)) {
+            return null;
+        }
+        BlockPos approach = findApproach(companion, level, target);
+        if (approach == null) {
             return null;
         }
         BlockPos rendezvous = CovenantItem.safeNear(level, owner, companion);
-        return rendezvous == null ? null : new ScoutMission(target, rendezvous, ACTIVE_TICK_LIMIT);
+        if (rendezvous == null && CovenantItem.canLand(level, companion, companion.blockPosition())) {
+            rendezvous = companion.blockPosition().immutable();
+        }
+        return rendezvous == null ? null
+                : new ScoutMission(new Target(target.sample(), target.source(), approach), rendezvous, ACTIVE_TICK_LIMIT);
+    }
+
+    private static @Nullable BlockPos findApproach(Companion companion, ServerLevel level, Target target) {
+        BlockPos preferred = target.vantage();
+        if (isApproach(companion, level, target.source().pos(), preferred)) {
+            return preferred;
+        }
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            BlockPos neighboring = preferred.relative(direction);
+            if (isApproach(companion, level, target.source().pos(), neighboring)) {
+                return neighboring;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isApproach(Companion companion, ServerLevel level, BlockPos source, BlockPos candidate) {
+        Vec3 feet = Vec3.atBottomCenterOf(candidate);
+        return ExpeditionProtection.canScoutAt(level, companion, candidate) && companion.distanceToSqr(feet) <= 24 * 24
+                && CovenantItem.canLand(level, companion, candidate)
+                && canSeeBlock(companion, level, feet.add(0, companion.getEyeHeight(), 0), source);
     }
 
     Target target() { return target; }
@@ -108,14 +135,17 @@ final class ScoutMission {
 
     private boolean canSeeSource(Companion companion, ServerLevel level) {
         BlockPos source = target.source().pos();
-        Vec3 eye = companion.getEyePosition();
+        return canSeeBlock(companion, level, companion.getEyePosition(), source)
+                && ResourceJournal.profile(target.sample()).matches(level.getBlockState(source));
+    }
+
+    private static boolean canSeeBlock(Companion companion, ServerLevel level, Vec3 eye, BlockPos source) {
         Vec3 center = Vec3.atCenterOf(source);
         if (eye.distanceToSqr(center) > 36 || !ResourceJournal.rayChunksLoaded(level, eye, center)) {
             return false;
         }
         var hit = level.clip(new ClipContext(eye, center, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, companion));
-        return hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(source)
-                && ResourceJournal.profile(target.sample()).matches(level.getBlockState(source));
+        return hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(source);
     }
 
     CompoundTag save() {
