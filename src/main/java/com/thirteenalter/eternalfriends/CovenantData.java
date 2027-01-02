@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.thirteenalter.eternalfriends.core.BondLedger;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -47,8 +48,9 @@ public final class CovenantData extends SavedData {
 
     static CovenantData createIfMissing(Path file) {
         // DimensionDataStorage also calls this factory after a failed read.
-        if (!Files.notExists(file, LinkOption.NOFOLLOW_LINKS)) {
-            LOGGER.error("Covenants disabled because {} could not be read", file);
+        if (!Files.notExists(file, LinkOption.NOFOLLOW_LINKS)
+                || !Files.notExists(boundMarker(file), LinkOption.NOFOLLOW_LINKS)) {
+            LOGGER.error("Covenants disabled because the world ledger {} is unreadable or missing", file);
             return new CovenantData(file, null);
         }
         return new CovenantData(file, new BondLedger());
@@ -73,8 +75,14 @@ public final class CovenantData extends SavedData {
                     throw new IllegalArgumentException("Duplicate companion or missing owner credential");
                 }
             }
+            if (!bonds.isEmpty()) {
+                markBoundWorld(file);
+            }
         } catch (IllegalArgumentException e) {
             LOGGER.error("Covenants disabled because {} is invalid ({})", file, e.getMessage());
+            return new CovenantData(file, null);
+        } catch (IOException e) {
+            LOGGER.error("Covenants disabled because the bound world marker for {} could not be written", file, e);
             return new CovenantData(file, null);
         }
         return new CovenantData(file, ledger);
@@ -147,6 +155,21 @@ public final class CovenantData extends SavedData {
         }
     }
 
+    private static Path boundMarker(Path file) {
+        return file.resolveSibling(file.getFileName() + ".bound");
+    }
+
+    private static void markBoundWorld(Path file) throws IOException {
+        Path marker = boundMarker(file);
+        try {
+            Files.createFile(marker);
+        } catch (FileAlreadyExistsException e) {
+            if (!Files.isRegularFile(marker, LinkOption.NOFOLLOW_LINKS)) {
+                throw e;
+            }
+        }
+    }
+
     public boolean available() {
         return ledger != null;
     }
@@ -177,7 +200,19 @@ public final class CovenantData extends SavedData {
             return false;
         }
         BondLedger staged = ledger.copy();
-        return staged.bind(owner, companion) && commit(staged);
+        if (!staged.bind(owner, companion)) {
+            return false;
+        }
+        try {
+            // A credential file already exists before the first reservation. Keep the marker
+            // even after a normal spawn rejection so a later lost ledger fails closed.
+            markBoundWorld(file);
+        } catch (IOException e) {
+            ledger = null;
+            LOGGER.error("Covenants disabled after a bound world marker write failure for {}", file, e);
+            return false;
+        }
+        return commit(staged);
     }
 
     boolean releaseRejectedSpawn(UUID owner, UUID companion) {

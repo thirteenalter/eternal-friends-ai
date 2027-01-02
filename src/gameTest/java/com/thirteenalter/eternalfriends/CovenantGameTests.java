@@ -420,10 +420,19 @@ public final class CovenantGameTests {
             helper.assertTrue(!CovenantData.createIfMissing(file).available(), "Failed read recreated an existing ledger");
             helper.assertTrue(Arrays.equals(original, Files.readAllBytes(file)), "Rejected writes altered the save");
 
+            Files.delete(file);
+            CovenantData missing = CovenantData.createIfMissing(file);
+            helper.assertTrue(!missing.available() && !missing.issue(owner, oldToken) && Files.notExists(file),
+                    "Missing ledger in a previously bound world allowed a new credential");
+            Files.write(file, original);
+            helper.assertValueEqual(CovenantData.load(file, readLedger(file)).companion(owner), companion,
+                    "Restoring the ledger changed its companion UUID");
+
             CovenantData unwritable = CovenantData.createIfMissing(directory.resolve("missing").resolve("ledger.dat"));
             helper.assertTrue(!unwritable.issue(owner, newToken) && !unwritable.available(), "Write failure left covenant active");
         } finally {
             Files.deleteIfExists(file);
+            Files.deleteIfExists(directory.resolve("ledger.dat.bound"));
             Files.deleteIfExists(directory);
         }
         helper.succeed();
