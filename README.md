@@ -1,12 +1,12 @@
 # Eternal Friends AI — 0.1.0-alpha (alpha)
 
-**Build alpha untuk pengembangan.** Snapshot ini memisahkan suite Java mandiri ke source set `coreChecks` agar task `test` bisa menjalankan discovery reguler. Clean build Gradle lulus pada commit `3f9310e`, termasuk discovery JUnit dan suite inti. Pengujian JAR distribusi pada client dan dedicated server masih diperlukan. Gunakan world uji yang terpisah untuk validasi.
+**Build alpha untuk singleplayer offline.** Pasang JAR Eternal Friends AI dan GeckoLib di folder `mods` client NeoForge. Gunakan world baru. Status build, GameTest, dan pengujian client ada di `TEST_REPORT.md`.
 
 ## Target yang dipertahankan dari template pengguna
 - Minecraft Java Edition 1.21.1, NeoForge 21.1.269 (metadata menerima >=21.1.269, <21.2), Java 21.
 - Gradle Wrapper 9.2.1, ModDevGradle 2.0.152, Parchment 2024.11.17 untuk 1.21.1 (Mojang mappings + parameter docs).
 - Mod ID `eternalfriends`, package `com.thirteenalter.eternalfriends`, author `thirteenalter`.
-- Tidak menambahkan dependency mod eksternal. Aset diproduksi lokal; tidak memerlukan Python untuk memainkan/build dengan aset yang sudah dibuat.
+- GeckoLib 4.7.5 untuk NeoForge 1.21.1 diperlukan saat bermain. [Unduh GeckoLib](https://www.curseforge.com/minecraft/mc-mods/geckolib/files/6300797).
 
 ## Reproduksi pada Windows (PowerShell)
 Ekstrak seluruh ZIP ke folder baru. Buka PowerShell di folder yang berisi `gradlew.bat`. Pastikan JDK 21 dan internet tersedia.
@@ -23,8 +23,8 @@ Jika exit code bukan 0, **jangan gunakan file dari build/libs**. Kirim `build-lo
 
 Linux/macOS: `bash scripts/test-core.sh`, `./gradlew clean build --stacktrace`, lalu `./gradlew runGameTestServer --stacktrace`. Gradle menjalankan JUnit dan suite inti saat build. GameTest memakai world khusus di `run/gametest`. Setelah validasi berhasil, periksa isi JAR dan jalankan `sha256sum build/libs/*.jar` (macOS: `shasum -a 256`).
 
-## Jika build berhasil: smoke test (belum dilakukan)
-1. Buat instance baru Minecraft 1.21.1 NeoForge 21.1.269 + Java 21. Jangan gunakan save utama. Pasang JAR hasil build pada `mods` client. Untuk server, pasang JAR yang sama pada server NeoForge dan semua client. Jangan menginstal source ZIP.
+## Smoke test singleplayer
+1. Buat instance baru Minecraft 1.21.1, NeoForge 21.1.269, dan Java 21. Pasang JAR alpha beserta GeckoLib 4.7.5 di folder `mods`, lalu buat world uji.
 2. Buat world baru. Pastikan surat muncul sekali, logout/login, dan periksa inventory. Klik kanan surat untuk pendamping laki-laki; Shift+klik kanan untuk perempuan. Ini kontrol sementara, bukan GUI final.
 3. Klik kanan companion atau seal untuk status aktual. Shift+klik kanan companion untuk follow/stay. Shift+klik kanan seal untuk recall jika companion aktif, termuat, dan berada pada dimensi yang sama. Jika tidak termuat, kembali ke lokasi terakhirnya. Tidak ada spawn pengganti otomatis.
 4. `/eternalfriends recover` mengganti surat/seal hilang dengan kredensial baru jika item sah tidak ada di inventory. Salinan lama seharusnya tidak dapat digunakan; tidak menghapus salinan fisik dalam chest.
@@ -44,5 +44,5 @@ Metadata memakai All Rights Reserved sesuai template. Template license disimpan 
 ## GitHub CI
 The workflow `.github/workflows/build.yml` validates existing assets, runs the clean build and GameTests, and inspects the alpha JAR before computing its checksum and uploading it. The first GitHub run failed on the earlier workflow. See `TEST_REPORT.md` for evidence and the [P0 runtime plan](docs/P0_RUNTIME_TEST_PLAN.md) for verifying the packaged mod.
 
-### Experimental GeckoLib source
-Requires GeckoLib NeoForge 1.21.1 version 4.7.5 on client and server (https://www.curseforge.com/minecraft/mc-mods/geckolib/files/6300797). This source is not a verified build. Run `python scripts/generate-geo.py`, `python scripts/verify-geo.py`, then `./gradlew clean build --stacktrace` and `./gradlew runGameTestServer` in a network-enabled Java 21 environment. Import `geo/royal_*.geo.json` into Blockbench using the appropriate GeckoLib/Bedrock geometry importer and load matching `textures/geo` PNG. Test on disposable worlds only.
+### Model GeckoLib
+Model `geo/royal_*.geo.json` bisa diperiksa di Blockbench melalui importer GeckoLib atau Bedrock dengan tekstur PNG yang sesuai di `textures/geo`. GitHub Actions menjalankan build dan pemeriksaan geometri. Render di client masih perlu diuji.

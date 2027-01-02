@@ -2,6 +2,7 @@ package com.thirteenalter.eternalfriends;
 
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -16,8 +17,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 public final class CovenantItem extends Item {
     private final boolean seal;
@@ -70,13 +74,11 @@ public final class CovenantItem extends Item {
                 return InteractionResultHolder.fail(held);
             }
             if (serverPlayer.isShiftKeyDown() && companion.level() == serverLevel && !companion.downed()) {
-                BlockPos pos = safeNear(serverLevel, serverPlayer);
+                BlockPos pos = safeNear(serverLevel, serverPlayer, companion);
                 if (pos == null) {
                     serverPlayer.sendSystemMessage(Component.translatable("message.eternalfriends.no_space"));
                 } else {
-                    companion.getNavigation().stop();
-                    companion.setTarget(null);
-                    companion.moveTo(pos.getX() + .5, pos.getY(), pos.getZ() + .5, serverPlayer.getYRot(), 0);
+                    companion.moveToLanding(pos, serverPlayer.getYRot());
                     companion.setStay(false);
                 }
             }
@@ -90,17 +92,17 @@ public final class CovenantItem extends Item {
             return InteractionResultHolder.fail(held);
         }
 
-        BlockPos pos = safeNear(serverLevel, serverPlayer);
-        if (pos == null) {
-            serverPlayer.sendSystemMessage(Component.translatable("message.eternalfriends.no_space"));
-            return InteractionResultHolder.fail(held);
-        }
         Companion companion = EternalFriends.COMPANION.get().create(serverLevel);
         if (companion == null) {
             return InteractionResultHolder.fail(held);
         }
+        BlockPos pos = safeNear(serverLevel, serverPlayer, companion);
+        if (pos == null) {
+            serverPlayer.sendSystemMessage(Component.translatable("message.eternalfriends.no_space"));
+            return InteractionResultHolder.fail(held);
+        }
         companion.initialize(serverPlayer, serverPlayer.isShiftKeyDown());
-        companion.moveTo(pos.getX() + .5, pos.getY(), pos.getZ() + .5, serverPlayer.getYRot(), 0);
+        companion.moveToLanding(pos, serverPlayer.getYRot());
         if (!ledger.reserve(owner, companion.getUUID())) {
             ServerEvents.reportUnavailable(serverPlayer);
             return InteractionResultHolder.fail(held);
@@ -122,7 +124,10 @@ public final class CovenantItem extends Item {
         return InteractionResultHolder.success(serverPlayer.getItemInHand(hand));
     }
 
-    static BlockPos safeNear(ServerLevel level, ServerPlayer player) {
+    static @Nullable BlockPos safeNear(ServerLevel level, ServerPlayer player, Companion companion) {
+        if (!player.isAlive()) {
+            return null;
+        }
         BlockPos base = player.blockPosition();
         for (int dy = -1; dy <= 1; dy++) {
             for (int dx = -2; dx <= 2; dx++) {
@@ -131,27 +136,51 @@ public final class CovenantItem extends Item {
                         continue;
                     }
                     BlockPos pos = base.offset(dx, dy, dz);
-                    BlockPos above = pos.above();
-                    BlockPos below = pos.below();
-                    if (!level.hasChunk(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()))
-                            || !level.getWorldBorder().isWithinBounds(pos)
-                            || !level.getBlockState(pos).isAir() || !level.getBlockState(above).isAir()) {
-                        continue;
-                    }
-                    var floor = level.getBlockState(below);
-                    if (!floor.isSolidRender(level, below) || floor.is(Blocks.MAGMA_BLOCK)
-                            || !level.getFluidState(pos).isEmpty() || !level.getFluidState(above).isEmpty()
-                            || !level.getFluidState(below).isEmpty()) {
-                        continue;
-                    }
-                    var bounds = new AABB(pos.getX() + .2, pos.getY(), pos.getZ() + .2,
-                            pos.getX() + .8, pos.getY() + 1.8, pos.getZ() + .8);
-                    if (level.noCollision(bounds)) {
+                    if (canLand(level, companion, pos)) {
                         return pos;
                     }
                 }
             }
         }
         return null;
+    }
+
+    private static boolean canLand(ServerLevel level, Companion companion, BlockPos pos) {
+        Vec3 offset = Vec3.atBottomCenterOf(pos).subtract(companion.position());
+        AABB bounds = companion.getBoundingBox().move(offset);
+        BlockPos min = BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ);
+        BlockPos max = BlockPos.containing(Math.nextDown(bounds.maxX), Math.nextDown(bounds.maxY), Math.nextDown(bounds.maxZ));
+        if (level.isOutsideBuildHeight(min.below()) || level.isOutsideBuildHeight(max)
+                || !level.getWorldBorder().isWithinBounds(bounds) || !landingChunksLoaded(level, min, max)) {
+            return false;
+        }
+        for (BlockPos cell : BlockPos.betweenClosed(min, max)) {
+            if (!level.getBlockState(cell).isAir() || !level.getFluidState(cell).isEmpty()) {
+                return false;
+            }
+            if (cell.getY() == min.getY()) {
+                BlockPos floor = cell.below();
+                if (!level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP)
+                        || !level.getFluidState(floor).isEmpty()
+                        || WalkNodeEvaluator.getPathTypeStatic(companion, cell) != PathType.WALKABLE) {
+                    return false;
+                }
+            }
+        }
+        return level.noCollision(companion, bounds);
+    }
+
+    private static boolean landingChunksLoaded(ServerLevel level, BlockPos min, BlockPos max) {
+        // The path-type check also reads the neighboring blocks around the landing.
+        int maxChunkX = SectionPos.blockToSectionCoord(max.getX() + 1);
+        int maxChunkZ = SectionPos.blockToSectionCoord(max.getZ() + 1);
+        for (int x = SectionPos.blockToSectionCoord(min.getX() - 1); x <= maxChunkX; x++) {
+            for (int z = SectionPos.blockToSectionCoord(min.getZ() - 1); z <= maxChunkZ; z++) {
+                if (level.getChunkSource().getChunkNow(x, z) == null) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 }

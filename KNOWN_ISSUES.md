@@ -1,6 +1,6 @@
 # Known issues / release blockers — 0.1.0-alpha
 
-**Release blocker.** The clean Gradle build on commit `3f9310e` passed. Loading the same distribution JAR in a client and dedicated server, connected multiplayer, and survival gameplay still require validation. Use disposable worlds.
+**Alpha.** The clean build and GameTests passed in CI on `a51a5ce`. Packaged client startup and survival play are still unverified. Current gameplay scope is singleplayer offline. Use a disposable world.
 
 ## Scope and explicit gaps against V2.3
 - Foundation: right-click or sneak-click selects gender and randomizes skin. The selection GUI, custom names, appearance preview and portal sequence are absent. Physical copies of old credentials may remain after rotation. Repeated recovery of the same item is limited to once per second per player.
@@ -16,11 +16,11 @@
 ## Decisions
 Use the pinned toolchain and the official Gradle 9.2.1 wrapper JAR. The next runtime gate requires the verified alpha JAR on both client and dedicated server. Use isolated Minecraft worlds to run the runtime and gameplay matrix.
 
-- Unreleased combat safety patch is not yet compiled or runtime tested. GUI and other V2.3 features remain pending.
+- The combat safety patch compiles. Specific AI transitions after owner death, relog, or dimension changes still require validation.
 
 - Revised skins remain procedural classic-model textures; actual in-game rendering, slim models, emissive layers and advanced animations are not validated or implemented by this revision.
 
 ## GeckoLib prototype blockers
-Required GeckoLib 4.7.5 candidate dependency; build and API verification blocked by DNS. Renderer replacement is experimental; equipment rendering and animation transitions, nameplate, head tracking, downed pose and all runtime behavior require verification. Twelve textures use six geometry layouts, not twelve individually sculpted models. No Blockbench project or GUI yet.
+GeckoLib 4.7.5 is required. Client checks remain for equipment rendering, animation transitions, nameplates, head tracking, and downed pose. Twelve textures use six geometry layouts.
 
-- P0 owner lifecycle AI/recovery changes are uncompiled and require real GameTests; NoAI transitions and recovery behavior must be checked with relog, death and dimension changes. Full upstream skill folders are not cached; only reviewed summary notes are included. CI has not run on this patch.
+- The landing check covers nearby hazards recognized by Minecraft pathfinding. Cross-dimension recall and the recovery of a missing companion still require reconciliation with the world save.

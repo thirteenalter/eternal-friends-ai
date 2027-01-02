@@ -20,6 +20,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -32,6 +33,32 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(EternalFriends.ID)
 @PrefixGameTestTemplate(false)
 public final class CovenantGameTests {
+    @GameTest(template = "covenant_test")
+    public static void rejectsSummonWhenTheOnlyLandingIsHazardous(GameTestHelper helper) {
+        for (int x = 1; x <= 5; x++) {
+            for (int z = 1; z <= 5; z++) {
+                helper.setBlock(x, 0, z, Blocks.MAGMA_BLOCK);
+                helper.setBlock(x, 1, z, Blocks.AIR);
+                helper.setBlock(x, 2, z, Blocks.AIR);
+                helper.setBlock(x, 3, z, Blocks.AIR);
+            }
+        }
+        helper.setBlock(1, 0, 1, Blocks.STONE);
+        helper.setBlock(1, 1, 2, Blocks.LAVA);
+
+        ServerPlayer owner = newPlayer(helper, "landing_owner");
+        login(owner);
+        CovenantData data = CovenantData.get(helper.getLevel().getServer());
+
+        InteractionResult result = useLetter(owner);
+        Companion spawned = data.loaded(helper.getLevel().getServer(), owner.getUUID());
+        helper.assertTrue(result == InteractionResult.FAIL, "Summon accepted a hazardous landing at "
+                + (spawned == null ? "unknown position" : spawned.blockPosition()));
+        helper.assertTrue(data.companion(owner.getUUID()) == null, "Rejected landing reserved a companion");
+        helper.assertTrue(owner.getMainHandItem().is(EternalFriends.LETTER.get()), "Rejected landing consumed the letter");
+        helper.succeed();
+    }
+
     @GameTest(template = "covenant_test")
     public static void rejectsStolenAndReplayedCovenants(GameTestHelper helper) throws CommandSyntaxException {
         ServerPlayer owner = newPlayer(helper, "covenant_owner");

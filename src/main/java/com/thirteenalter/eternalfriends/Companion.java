@@ -3,6 +3,7 @@ package com.thirteenalter.eternalfriends;
 import com.thirteenalter.eternalfriends.core.Progression;
 import com.thirteenalter.eternalfriends.core.Recovery;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.*;
@@ -50,6 +51,14 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
     public int skin(){return entityData.get(SKIN);}
     public boolean downed(){return entityData.get(DOWN);}
     public void setStay(boolean value){stay=value;if(value)getNavigation().stop();}
+
+    void moveToLanding(BlockPos pos, float yaw) {
+        getNavigation().stop();
+        setTarget(null);
+        moveTo(pos.getX() + .5, pos.getY(), pos.getZ() + .5, yaw, 0);
+        setDeltaMovement(Vec3.ZERO);
+        fallDistance = 0;
+    }
     public void initialize(ServerPlayer p,boolean female){
         owner=p.getUUID();int skin=p.getRandom().nextInt(6)+(female?6:0);entityData.set(SKIN,skin);
         String[] names={"Aurel","Caelum","Riven","Eiran","Sylvan","Noctis","Aurielle","Selene","Ruby","Eira","Sylva","Nyx"};
@@ -101,7 +110,12 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
         }
         super.tick();if(!(level() instanceof ServerLevel sl)||!authorized())return;
         ServerPlayer p=ownerPlayer();
-        if(getY()<sl.getMinBuildHeight()-8&&p!=null&&p.level()==sl){var q=CovenantItem.safeNear(sl,p);if(q!=null){moveTo(q.getX()+.5,q.getY(),q.getZ()+.5,getYRot(),0);setDeltaMovement(Vec3.ZERO);fallDistance=0;}}
+        if (getY() < sl.getMinBuildHeight() - 8 && p != null && p.level() == sl) {
+            BlockPos landing = CovenantItem.safeNear(sl, p, this);
+            if (landing != null) {
+                moveToLanding(landing, getYRot());
+            }
+        }
         if(downed()){
             setTarget(null);getNavigation().stop();setNoAi(true);setDeltaMovement(0,getDeltaMovement().y,0);
             if(p==null||!p.isAlive()||p.level()!=sl)return;
