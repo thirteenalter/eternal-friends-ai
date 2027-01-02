@@ -673,6 +673,42 @@ public final class CovenantGameTests {
         return player;
     }
 
+    @GameTest(template = "covenant_test")
+    public static void recallsToPersistedHomeOnlyWithSafeGround(GameTestHelper helper) throws CommandSyntaxException {
+        ServerPlayer owner = newPlayer(helper, "home_owner");
+        ServerPlayer other = newPlayer(helper, "home_other");
+        login(owner);
+        helper.assertTrue(useLetter(owner).consumesAction(), "Initial summon failed");
+        var level = helper.getLevel();
+        var server = level.getServer();
+        Companion companion = CovenantData.get(server).loaded(server, owner.getUUID());
+        helper.assertTrue(companion != null, "Canonical companion missing");
+        var commands = server.getCommands().getDispatcher();
+        helper.assertValueEqual(commands.execute("eternalfriends home set", other.createCommandSourceStack()), 0,
+                "A non-owner set the companion's home");
+        helper.assertValueEqual(commands.execute("eternalfriends home set", owner.createCommandSourceStack()), 1,
+                "The owner could not set a home");
+        var home = companion.home();
+        helper.assertTrue(home != null, "Companion did not record a home");
+        companion.load(companion.saveWithoutId(new CompoundTag()));
+        helper.assertValueEqual(companion.home(), home, "Home after NBT reload");
+
+        Vec3 away = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(4, 1, 4)));
+        companion.moveTo(away);
+        BlockPos floor = home.pos().below();
+        var oldFloor = level.getBlockState(floor);
+        level.setBlockAndUpdate(floor, Blocks.MAGMA_BLOCK.defaultBlockState());
+        helper.assertValueEqual(commands.execute("eternalfriends home recall", owner.createCommandSourceStack()), 0,
+                "Recall accepted an unsafe home");
+        helper.assertValueEqual(companion.position(), away, "Unsafe home recall moved the companion");
+        level.setBlockAndUpdate(floor, oldFloor);
+        helper.assertValueEqual(commands.execute("eternalfriends home recall", owner.createCommandSourceStack()), 1,
+                "Recall failed after restoring safe ground");
+        helper.assertTrue(companion.blockPosition().equals(home.pos()) && companion.saveWithoutId(new CompoundTag()).getBoolean("Stay"),
+                "The same companion did not return home and stay in place");
+        helper.succeed();
+    }
+
     private static void login(ServerPlayer player) {
         NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(player));
     }

@@ -6,6 +6,7 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -90,9 +91,57 @@ public final class ServerEvents {
                 .then(Commands.literal("learn").executes(context -> learn(context.getSource().getPlayerOrException())))
                 .then(Commands.literal("survey").executes(context -> survey(context.getSource().getPlayerOrException())))
                 .then(Commands.literal("inventory").executes(context -> inventory(context.getSource().getPlayerOrException())))
+                .then(Commands.literal("home").executes(context -> home(context.getSource().getPlayerOrException()))
+                        .then(Commands.literal("set").executes(context -> setHome(context.getSource().getPlayerOrException())))
+                        .then(Commands.literal("recall").executes(context -> recallHome(context.getSource().getPlayerOrException()))))
                 .then(Commands.literal("journal").executes(context -> showJournal(context.getSource().getPlayerOrException()))
                         .then(Commands.argument("sample", ResourceLocationArgument.id()).executes(context ->
                                 showObservation(context.getSource().getPlayerOrException(), ResourceLocationArgument.getId(context, "sample"))))));
+    }
+
+    private static int home(ServerPlayer player) {
+        Companion companion = loadedCompanion(player);
+        if (companion == null) {
+            return 0;
+        }
+        displayHome(player, companion.home());
+        return companion.home() != null ? Command.SINGLE_SUCCESS : 0;
+    }
+
+    private static int setHome(ServerPlayer player) {
+        Companion companion = loadedCompanion(player);
+        if (companion == null) {
+            return 0;
+        }
+        if (!companion.setHome(player)) {
+            player.sendSystemMessage(Component.translatable("message.eternalfriends.home_set_failed"));
+            return 0;
+        }
+        displayHome(player, companion.home());
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int recallHome(ServerPlayer player) {
+        Companion companion = loadedCompanion(player);
+        if (companion == null) {
+            return 0;
+        }
+        if (!companion.recallHome(player)) {
+            player.sendSystemMessage(Component.translatable("message.eternalfriends.home_recall_failed"));
+            return 0;
+        }
+        player.sendSystemMessage(Component.translatable("message.eternalfriends.home_recalled"));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static void displayHome(ServerPlayer player, GlobalPos home) {
+        if (home == null) {
+            player.sendSystemMessage(Component.translatable("message.eternalfriends.home_missing"));
+        } else {
+            var pos = home.pos();
+            player.sendSystemMessage(Component.translatable("message.eternalfriends.home", pos.getX(), pos.getY(),
+                    pos.getZ(), home.dimension().location().toString()));
+        }
     }
 
     private static int learn(ServerPlayer player) {

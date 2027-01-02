@@ -5,7 +5,9 @@ import com.thirteenalter.eternalfriends.core.Recovery;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.*;
 import net.minecraft.server.level.ServerLevel;
@@ -26,6 +28,7 @@ import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /** Server-owned entity. Missing chunks are never loaded or replaced speculatively. */
 public final class Companion extends PathfinderMob implements software.bernie.geckolib.animatable.GeoEntity {
@@ -43,6 +46,7 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
     private Recovery recovery=new Recovery(0,900,0);
     private final ResourceJournal resourceJournal = new ResourceJournal();
     private boolean stay;
+    private @Nullable GlobalPos home;
     private int pulseCooldown, combatCooldown, distress;
     private float pendingLoss;
     private ServerPlayer pulseRecipient;
@@ -66,6 +70,7 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
     public boolean downed(){return entityData.get(DOWN);}
     int progressionLevel() { return progress.level(); }
     ResourceJournal resourceJournal() { return resourceJournal; }
+    @Nullable GlobalPos home() { return home; }
     int recoveryTicks() { return recovery.remaining(); }
 
     boolean isRecoveryPaused(ServerPlayer player) {
@@ -74,6 +79,29 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
     }
 
     public void setStay(boolean value){stay=value;if(value)getNavigation().stop();}
+
+    boolean setHome(ServerPlayer player) {
+        if (!canInteract(player) || player.isSpectator() || downed() || player.distanceToSqr(this) > 36) {
+            return false;
+        }
+        ServerLevel level = player.serverLevel();
+        BlockPos spot = CovenantItem.safeNear(level, player, this);
+        if (spot == null) {
+            return false;
+        }
+        home = GlobalPos.of(level.dimension(), spot.immutable());
+        return true;
+    }
+
+    boolean recallHome(ServerPlayer player) {
+        if (!canInteract(player) || player.isSpectator() || home == null || !home.dimension().equals(level().dimension())
+                || !CovenantItem.canLand(player.serverLevel(), this, home.pos())) {
+            return false;
+        }
+        moveToLanding(home.pos(), getYRot());
+        setStay(true);
+        return true;
+    }
 
     void moveToLanding(BlockPos pos, float yaw) {
         getNavigation().stop();
@@ -375,6 +403,9 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
         tag.putBoolean("Stay", stay);
         tag.putInt("CombatCooldown", combatCooldown);
         tag.put("ResourceJournal", resourceJournal.save());
+        if (home != null) {
+            GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, home).result().ifPresent(value -> tag.put("Home", value));
+        }
     }
 
     @Override
@@ -389,6 +420,7 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
         stay = tag.getBoolean("Stay");
         combatCooldown = Math.clamp(tag.getInt("CombatCooldown"), 0, 100);
         resourceJournal.load(tag.getCompound("ResourceJournal"));
+        home = tag.contains("Home") ? GlobalPos.CODEC.parse(NbtOps.INSTANCE, tag.get("Home")).result().orElse(null) : null;
         applyStats();
         setHealth(Math.clamp(getHealth(), 1, getMaxHealth()));
     }

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Add a persistent companion home and owner-only recall to its loaded, safe landing position within the same dimension.
+- Record the passing inventory transfer, expansion, full-inventory remainder and player save round-trip GameTest.
+- Record the passing visible-resource survey, melee reach and owner-death regressions.
 - Enforce melee reach, line of sight and owner range for companion attacks. Stay suppresses pursuit while permitting nearby self-defense.
 - Add a read-only `/eternalfriends survey` command. Record up to eight visible source sightings per learned sample, including dimensions, biomes, positions and observed Y ranges.
 - Record the clean build and passing sample ownership and persistence checks from GitHub Actions.

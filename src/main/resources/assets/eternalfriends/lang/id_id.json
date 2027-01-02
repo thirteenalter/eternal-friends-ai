@@ -36,5 +36,10 @@
   "message.eternalfriends.survey_sample": "Pegang contoh yang telah dipelajari pendamping dalam mode Survival atau Adventure.",
   "message.eternalfriends.survey_source": "Arahkan pandangan langsung ke blok sumber terdekat yang cocok dengan contoh di tangan.",
   "message.eternalfriends.journal_no_observations": "Belum ada penampakan sumber untuk contoh ini.",
-  "message.eternalfriends.journal_observation": "Terakhir terlihat: %1$s di %4$s, %5$s, %6$s (%2$s, %3$s). Y tercatat: %7$s hingga %8$s."
+  "message.eternalfriends.journal_observation": "Terakhir terlihat: %1$s di %4$s, %5$s, %6$s (%2$s, %3$s). Y tercatat: %7$s hingga %8$s.",
+  "message.eternalfriends.home": "Rumah pendamping: %1$s, %2$s, %3$s (%4$s).",
+  "message.eternalfriends.home_missing": "Pendamping belum punya rumah. Gunakan /eternalfriends home set untuk menetapkannya.",
+  "message.eternalfriends.home_set_failed": "Tetapkan rumah saat berada di dekat pendamping aktif dan tanah yang aman.",
+  "message.eternalfriends.home_recall_failed": "Rumah pendamping harus aman, termuat, dan berada di dimensi ini.",
+  "message.eternalfriends.home_recalled": "Pendamping sudah pulang dan akan tetap di sana."
 }

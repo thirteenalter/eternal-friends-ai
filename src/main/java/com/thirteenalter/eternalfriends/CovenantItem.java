@@ -147,7 +147,7 @@ public final class CovenantItem extends Item {
         return null;
     }
 
-    private static boolean canLand(ServerLevel level, Companion companion, BlockPos pos) {
+    static boolean canLand(ServerLevel level, Companion companion, BlockPos pos) {
         Vec3 offset = Vec3.atBottomCenterOf(pos).subtract(companion.position());
         AABB bounds = companion.getBoundingBox().move(offset);
         BlockPos min = BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ);

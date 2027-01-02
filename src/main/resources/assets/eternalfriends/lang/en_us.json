@@ -36,5 +36,10 @@
   "message.eternalfriends.survey_sample": "Hold a sample your companion has learned in Survival or Adventure mode.",
   "message.eternalfriends.survey_source": "Look directly at a nearby source block that matches the held sample.",
   "message.eternalfriends.journal_no_observations": "No source sightings for this sample.",
-  "message.eternalfriends.journal_observation": "Last sighting: %1$s at %4$s, %5$s, %6$s (%2$s, %3$s). Observed Y: %7$s to %8$s."
+  "message.eternalfriends.journal_observation": "Last sighting: %1$s at %4$s, %5$s, %6$s (%2$s, %3$s). Observed Y: %7$s to %8$s.",
+  "message.eternalfriends.home": "Companion home: %1$s, %2$s, %3$s (%4$s).",
+  "message.eternalfriends.home_missing": "Your companion has no home. Set one with /eternalfriends home set.",
+  "message.eternalfriends.home_set_failed": "Set home near your active companion with safe ground nearby.",
+  "message.eternalfriends.home_recall_failed": "Your companion needs a loaded and safe home in this dimension.",
+  "message.eternalfriends.home_recalled": "Your companion returned home and will stay there."
 }
