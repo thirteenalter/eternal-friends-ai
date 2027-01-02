@@ -92,6 +92,16 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
     @Override public boolean removeWhenFarAway(double distance){return false;}
 
     @Override
+    public void remove(RemovalReason reason) {
+        // Keep the canonical entity in its level when an ordinary discard would strand the bond.
+        // Chunk unloads still follow Minecraft's save and unload path.
+        if (reason.shouldDestroy() && !isRemoved() && authorized()) {
+            return;
+        }
+        super.remove(reason);
+    }
+
+    @Override
     public boolean canUsePortal(boolean allowPassengers) {
         return false;
     }

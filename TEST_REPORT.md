@@ -139,6 +139,7 @@ Minecraft 1.21.1, NeoForge 21.1.269, GeckoLib 4.7.5 and JDK 21. Build and test v
 | COVENANT-INTERACT | `rejectsStolenAndReplayedCovenants` | Attempt a name tag and lead through `Player.interactOn` as a different owner and check that the companion does not change. Waiting for GitHub Actions. | NOT TESTED |
 | COVENANT-DIMENSION | Ledger reload and transfer GameTests | Check that the dimension persists, invalid dimensions disable the ledger, a version 1 bond preserves its UUID, and a second entity with the same UUID in the Nether disables authority until removed. Waiting for GitHub Actions. | NOT TESTED |
 | SOUL-STATUS | Recovery and persistence GameTests | Check snapshots with the actual paused timer, completed recovery and missing entity. HUD rendering and packet delivery to a real client are pending. | NOT TESTED |
+| COVENANT-DISCARD | `preservesDownedIdentityWithoutRespawningMissingEntity` | Ordinary discard should leave the same downed companion and equipment in place. A hard removal still blocks duplicate creation. Waiting for GitHub Actions. | NOT TESTED |
 | OFFLINE-CLIENT | Launch the packaged alpha in a fresh NeoForge singleplayer world | Manual client startup, rendering, playback, and offline survival remain pending. | NOT TESTED |
 
 CI evidence: [original failure](https://github.com/thirteenalter/eternal-friends-ai/actions/runs/53200888313), [post-merge build](https://github.com/thirteenalter/eternal-friends-ai/actions/runs/53210432161), and [P0 landing build](https://github.com/thirteenalter/eternal-friends-ai/actions/runs/53230647933).

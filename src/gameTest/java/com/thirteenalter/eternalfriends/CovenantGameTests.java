@@ -21,6 +21,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.OwnableEntity;
@@ -184,6 +185,12 @@ public final class CovenantGameTests {
         helper.assertTrue(!original.hurt(level.damageSources().generic(), 1000), "Downed companion took damage again");
         CompoundTag before = original.saveWithoutId(new CompoundTag());
         original.discard();
+        helper.assertTrue(!original.isRemoved() && data.loaded(level.getServer(), owner.getUUID()) == original
+                        && original.downed() && original.getMainHandItem().is(Items.IRON_SWORD),
+                "An ordinary discard removed the canonical downed companion or its equipment");
+
+        // Exercise a hard removal that bypasses the ordinary discard guard.
+        original.setRemoved(Entity.RemovalReason.DISCARDED);
         SoulStatus missingStatus = SoulStatus.capture(owner);
         helper.assertTrue(original.getUUID().equals(missingStatus.companion())
                         && missingStatus.remainingTicks() == SoulStatus.UNAVAILABLE && missingStatus.paused(),
