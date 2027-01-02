@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Enforce melee reach, line of sight and owner range for companion attacks. Stay suppresses pursuit while permitting nearby self-defense.
 - Add a read-only `/eternalfriends survey` command. Record up to eight visible source sightings per learned sample, including dimensions, biomes, positions and observed Y ranges.
 - Record the clean build and passing sample ownership and persistence checks from GitHub Actions.
 - Add the owner-only companion pack with 27 slots and a permanent expansion to 54 at level 50. Save both inventories in the owner's player record and restrict the menu to shift-click transfers.

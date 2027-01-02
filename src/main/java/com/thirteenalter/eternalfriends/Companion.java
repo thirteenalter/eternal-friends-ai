@@ -37,6 +37,7 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
 
     private static final EntityDataAccessor<Integer> SKIN=SynchedEntityData.defineId(Companion.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DOWN=SynchedEntityData.defineId(Companion.class,EntityDataSerializers.BOOLEAN);
+    private static final double OWNER_COMBAT_DISTANCE_SQUARED = 400;
     private UUID owner;
     private Progression progress=new Progression(1,0);
     private Recovery recovery=new Recovery(0,900,0);
@@ -52,7 +53,10 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder){super.defineSynchedData(builder);builder.define(SKIN,0);builder.define(DOWN,false);}
     @Override protected void registerGoals(){
         goalSelector.addGoal(0,new FloatGoal(this));
-        goalSelector.addGoal(1,new MeleeAttackGoal(this,1.15,true));
+        goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.15, true) {
+            @Override public boolean canUse() { return !stay && super.canUse(); }
+            @Override public boolean canContinueToUse() { return !stay && super.canContinueToUse(); }
+        });
         goalSelector.addGoal(2,new FollowOwner());
         goalSelector.addGoal(3,new LookAtPlayerGoal(this,Player.class,8));
         goalSelector.addGoal(4,new RandomLookAroundGoal(this));
@@ -135,7 +139,8 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
         ServerPlayer p=ownerPlayer();
         return target instanceof Monster && !(target instanceof OwnableEntity pet && pet.getOwnerUUID() != null)
                 && target.level()==level() && !downed() && getY() > voidRescueHeight() && authorized()
-                && p!=null && p.isAlive() && p.level()==level() && Settings.COMBAT.get() && super.canAttack(target);
+                && p!=null && p.isAlive() && p.level()==level() && distanceToSqr(p) <= OWNER_COMBAT_DISTANCE_SQUARED
+                && (!stay || isWithinMeleeAttackRange(target)) && Settings.COMBAT.get() && super.canAttack(target);
     }
 
     private double voidRescueHeight() {
@@ -237,6 +242,9 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
         if(pulseCooldown>0)pulseCooldown--;if(combatCooldown>0)combatCooldown--;
         flushDamagePulse(p);
         if(p==null||!p.isAlive()||p.level()!=sl){setTarget(null);getNavigation().stop();return;}
+        if (stay && tickCount % 20 == 0 && getTarget() != null && doHurtTarget(getTarget())) {
+            swing(InteractionHand.MAIN_HAND);
+        }
         if(tickCount%20==0){
             float fraction=getHealth()/getMaxHealth();int next=Recovery.distress(fraction);
             if(next>distress){p.displayClientMessage(Component.translatable("message.eternalfriends.distress."+next),true);distress=next;}
@@ -249,7 +257,7 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
                 if(progress.level()>=40)p.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED,45,0,true,false));
                 if(progress.level()>=50)p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,45,0,true,false));
             }
-            if(!Settings.COMBAT.get()||p.level()!=sl||distanceToSqr(p)>400)setTarget(null);
+            if(!Settings.COMBAT.get()||distanceToSqr(p)>OWNER_COMBAT_DISTANCE_SQUARED)setTarget(null);
             else if(p.getLastHurtByMob() instanceof Monster m && p.tickCount-p.getLastHurtByMobTimestamp()<100 && m.isAlive() && distanceToSqr(m)<144 && canAttack(m) && tickCount%40==0)setTarget(m);
         }
     }
@@ -305,7 +313,8 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
     }
     @Override
     public boolean doHurtTarget(Entity target) {
-        if (meleeTarget != null || !(target instanceof Monster mob) || !mob.isAlive() || !canAttack(mob)) {
+        if (meleeTarget != null || !(target instanceof Monster mob) || !mob.isAlive() || !canAttack(mob)
+                || !isWithinMeleeAttackRange(mob) || !hasLineOfSight(mob)) {
             return false;
         }
         meleeTarget = mob;

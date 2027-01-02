@@ -324,10 +324,17 @@ public final class CovenantGameTests {
                 }
             }
             var pet = new OwnedZombie();
+            Vec3 strikePosition = companion.position().add(.6, 0, 0);
+            pet.moveTo(strikePosition);
             helper.assertTrue(!companion.canAttack(pet) && !companion.doHurtTarget(pet)
                             && pet.getHealth() == pet.getMaxHealth(), "An owned monster was eligible for friendly fire");
 
             var savedByEvent = helper.spawn(EntityType.ZOMBIE, 2, 1, 3);
+            savedByEvent.moveTo(strikePosition.add(4, 0, 0));
+            helper.assertTrue(!companion.doHurtTarget(savedByEvent), "A remote target accepted a melee strike");
+            companion.setStay(true);
+            helper.assertTrue(!companion.canAttack(savedByEvent), "Stay allowed a target outside melee range");
+            savedByEvent.moveTo(strikePosition);
             savedByEvent.setHealth(1);
             Consumer<LivingDeathEvent> cancelDeath = event -> {
                 if (event.getEntity() == savedByEvent) {
@@ -346,16 +353,26 @@ public final class CovenantGameTests {
             }
 
             var killed = helper.spawn(EntityType.ZOMBIE, 2, 1, 3);
+            killed.moveTo(strikePosition);
             killed.setHealth(1);
             helper.assertTrue(companion.doHurtTarget(killed), "The follow-up attack failed");
             helper.assertValueEqual(companion.saveWithoutId(new CompoundTag()).getInt("XP"), 15,
                     "A confirmed kill did not award XP");
 
             var duringCooldown = helper.spawn(EntityType.ZOMBIE, 2, 1, 3);
+            duringCooldown.moveTo(strikePosition);
             duringCooldown.setHealth(1);
             helper.assertTrue(companion.doHurtTarget(duringCooldown), "The attack during cooldown failed");
             helper.assertValueEqual(companion.saveWithoutId(new CompoundTag()).getInt("XP"), 15,
                     "A kill during cooldown awarded XP");
+            var staleTarget = helper.spawn(EntityType.ZOMBIE, 2, 1, 3);
+            staleTarget.moveTo(strikePosition);
+            companion.setTarget(staleTarget);
+            owner.setHealth(0);
+            companion.tick();
+            helper.assertTrue(companion.getTarget() == null && !companion.doHurtTarget(staleTarget),
+                    "Companion retained a stale target when its owner died");
+            owner.setHealth(owner.getMaxHealth());
             helper.succeed();
         } finally {
             helper.getLevel().getServer().getPlayerList().remove(owner);
