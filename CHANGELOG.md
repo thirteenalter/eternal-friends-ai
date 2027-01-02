@@ -1,4 +1,15 @@
-# 0.1.0-alpha — source snapshot, not a release
+# Changelog
+
+## [Unreleased]
+
+- Require a changelog entry for every repository change before committing. Record the change and its impact in this file.
+
+## 0.1.0-alpha development history
+
+The verification notes below describe the state at each change. See [TEST_REPORT.md](TEST_REPORT.md) for the latest results.
+
+### Initial source snapshot
+
 - Integrated initial implementation into user's official NeoForge template.
 - Pure Java progression, recovery, one-to-one owner ledger and credential rotation, with seven standalone test suites.
 - Added candidate server entity, letter/seal, follow/stay, recall, melee, XP, early auras, Soul Collapse and client pulse renderer.
@@ -24,16 +35,16 @@
 - Add JUnit coverage and three NeoForge GameTests for owner isolation, spawn rejection and retries, NBT round trips, failed writes, canceled and fatal damage, and restoration of a downed companion. Wire the development tests into CI before artifact upload and exclude the fixtures from the mod JAR.
 - Remove deprecated FML event-bus annotations and use the target's chunk-coordinate availability API. See `TEST_REPORT.md` for development server results and pending distribution checks.
 
-## Unreleased — P0 combat safety
+### P0 combat safety
 - Reject attacks when owner is offline, dead or in another dimension; clear invalid combat targets before vanilla AI tick. Pending compilation and runtime validation.
 
-### Unreleased skin revision
+### Skin revision
 - Reworked 12 existing skin textures with individual palettes, fringe patterns, garment motifs and outer-layer ornaments. Added deterministic generator; original identity IDs retained.
 
-## Unreleased GeckoLib prototype
+### GeckoLib prototype
 - Added candidate dependency, GeoEntity controller and client renderer, 12 procedural model/texture pairs and idle/walk/downed animation assets. Preserves skin indices and gameplay data. Uncompiled prototype.
 
-## Unreleased P0 GeckoLib safety patch
+### P0 GeckoLib safety patch
 - Pause AI before vanilla tick for unauthorized, offline, dead or cross-dimension owner; clear target/navigation. Pause downed recovery until owner is alive and in same dimension. This is a deliberate conservative gameplay policy pending runtime verification.
 - Add explicit GeckoLib geometry CI validation and failure log collection.
 - Add local upstream skill reference notes and repository reading policy (not full skill mirror).
