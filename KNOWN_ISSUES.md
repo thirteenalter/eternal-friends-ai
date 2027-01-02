@@ -24,3 +24,4 @@ Use the pinned toolchain and the official Gradle 9.2.1 wrapper JAR. The next run
 GeckoLib 4.7.5 is required. Client checks remain for equipment rendering, animation transitions, nameplates, head tracking, and downed pose. Twelve textures use six geometry layouts.
 
 - The landing check covers nearby hazards recognized by Minecraft pathfinding. A GameTest verified that an existing downed companion waits in the void with recovery paused while its owner is unavailable. Finding a landing in a live client, cross-dimension recall, and recovery of a missing companion remain open.
+- The first safe-wake GameTest failed because `NoAI` also prevented vanilla travel. The physics correction awaits verification in CI. Modded surface behavior and client downed physics remain unverified.

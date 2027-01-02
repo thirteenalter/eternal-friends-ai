@@ -330,7 +330,8 @@ public final class CovenantGameTests {
             companion.load(downed);
             companion.setDeltaMovement(0, -.05, 0);
             companion.tick();
-            helper.assertTrue(companion.downed(), "Companion woke on magma");
+            helper.assertTrue(companion.onGround() && companion.downed(),
+                    "The downed companion must land on magma without waking");
             helper.assertValueEqual(companion.saveWithoutId(new CompoundTag()).getInt("Recovery"), 1,
                     "Last recovery tick on unsafe ground");
 
@@ -341,7 +342,7 @@ public final class CovenantGameTests {
             helper.assertTrue(companion.downed(), "Recall skipped recovery");
             companion.setDeltaMovement(0, -.05, 0);
             companion.tick();
-            helper.assertTrue(!companion.downed() && companion.getHealth() == companion.getMaxHealth(),
+            helper.assertTrue(companion.onGround() && !companion.downed() && companion.getHealth() == companion.getMaxHealth(),
                     "The companion did not wake after reaching safe ground");
             helper.assertTrue(data.loaded(level.getServer(), owner.getUUID()) == companion, "Recall replaced the companion");
             helper.succeed();

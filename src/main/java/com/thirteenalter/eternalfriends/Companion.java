@@ -77,6 +77,17 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
                 && CovenantData.get(sl.getServer()).loaded(sl.getServer(), owner) == this;
     }
     @Override public boolean removeWhenFarAway(double distance){return false;}
+
+    @Override
+    public boolean isControlledByLocalInstance() {
+        // Vanilla Mob ties unmounted physics to effective AI. Keep gravity and block collision
+        // on the server so a companion with paused goals can still land.
+        if (!level().isClientSide && getControllingPassenger() == null) {
+            return true;
+        }
+        return super.isControlledByLocalInstance();
+    }
+
     @Override public boolean canAttack(LivingEntity target){
         ServerPlayer p=ownerPlayer();
         return target instanceof Monster && !(target instanceof OwnableEntity pet && pet.getOwnerUUID() != null)
