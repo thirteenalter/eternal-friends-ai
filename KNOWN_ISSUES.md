@@ -1,6 +1,6 @@
 # Known issues / release blockers — 0.1.0-alpha
 
-**Alpha.** The clean build and twelve GameTests passed in CI on `e8ea3e2`. Packaged client startup and survival play are still unverified. Current gameplay scope is singleplayer offline. Use a disposable world.
+**Alpha.** The clean build and thirteen GameTests passed in CI on `e241991`. Packaged client startup and survival play are still unverified. Current gameplay scope is singleplayer offline. Use a disposable world.
 
 ## Scope and explicit gaps against V2.3
 - Foundation: right-click or sneak-click selects gender and randomizes skin. The selection GUI, custom names, appearance preview and portal sequence are absent. Physical copies of old credentials may remain after rotation. Repeated recovery of the same item is limited to once per second per player.
@@ -32,4 +32,4 @@ GeckoLib 4.7.5 is required. Client checks remain for equipment rendering, animat
 - The first interaction and dimension CI runs failed a shared fixture assertion. After restoring the test seal, GitHub Actions verified unauthorized rename and leash rejection, credential rotation, and fail-closed UUID collisions across levels.
 - Ledger schema 2 records the dimension for newly reserved companions. Legacy schema 0 and 1 bonds keep their existing UUIDs and have no dimension until a validated migration path exists. Earlier mod revisions reject schema 2 world ledgers. Keep a consistent backup before updating.
 - The companion pack uses a persistent player attachment to keep both sides of a shift-click transfer in the same save. Client menu behavior, owner respawn, interrupted saves, world pickup, equipment transfers and chest delivery still require validation. Keep the player data with the covenant ledger and companion when restoring a backup. [NeoForge attachment documentation](https://docs.neoforged.net/docs/1.21.1/datastorage/attachments/).
-- A saved home is available for same-dimension recall. Expedition permissions, protected radius, claim checks and autonomous guard behavior are still pending.
+- Home and worksite locations are saved. The read-only worksite preview rejects protected areas and fails closed unless server integrations verify claims and natural origin. No claim provider adapters, acquisition executor or autonomous guard behavior ship in this change.

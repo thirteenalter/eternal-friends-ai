@@ -41,5 +41,17 @@
   "message.eternalfriends.home_missing": "Your companion has no home. Set one with /eternalfriends home set.",
   "message.eternalfriends.home_set_failed": "Set home near your active companion with safe ground nearby.",
   "message.eternalfriends.home_recall_failed": "Your companion needs a loaded and safe home in this dimension.",
-  "message.eternalfriends.home_recalled": "Your companion returned home and will stay there."
+  "message.eternalfriends.home_recalled": "Your companion returned home and will stay there.",
+  "message.eternalfriends.worksite_set": "Worksite center: %1$s, %2$s, %3$s.",
+  "message.eternalfriends.worksite_set_failed": "Stand outside home protection near your active companion in an allowed dimension.",
+  "message.eternalfriends.worksite_required": "Set a home and worksite before checking a source.",
+  "message.eternalfriends.worksite_owner_unavailable": "The source check requires your active companion in this dimension.",
+  "message.eternalfriends.worksite_outside": "The source falls outside the approved worksite.",
+  "message.eternalfriends.worksite_protected": "The source is protected.",
+  "message.eternalfriends.worksite_unloaded": "The source is in a chunk that is unavailable.",
+  "message.eternalfriends.worksite_unlearned": "Hold a learned sample that matches the source.",
+  "message.eternalfriends.worksite_disabled": "That kind of work is disabled in the server settings.",
+  "message.eternalfriends.worksite_denied": "A protection rule denied work here.",
+  "message.eternalfriends.worksite_unverified": "Claim access and natural block origin could not be verified.",
+  "message.eternalfriends.worksite_allowed": "Permission preview passed. Gathering is still disabled."
 }

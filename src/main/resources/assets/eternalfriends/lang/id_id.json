@@ -41,5 +41,17 @@
   "message.eternalfriends.home_missing": "Pendamping belum punya rumah. Gunakan /eternalfriends home set untuk menetapkannya.",
   "message.eternalfriends.home_set_failed": "Tetapkan rumah saat berada di dekat pendamping aktif dan tanah yang aman.",
   "message.eternalfriends.home_recall_failed": "Rumah pendamping harus aman, termuat, dan berada di dimensi ini.",
-  "message.eternalfriends.home_recalled": "Pendamping sudah pulang dan akan tetap di sana."
+  "message.eternalfriends.home_recalled": "Pendamping sudah pulang dan akan tetap di sana.",
+  "message.eternalfriends.worksite_set": "Pusat area kerja: %1$s, %2$s, %3$s.",
+  "message.eternalfriends.worksite_set_failed": "Berdirilah di luar radius perlindungan rumah, dekat pendamping aktif, dalam dimensi yang diizinkan.",
+  "message.eternalfriends.worksite_required": "Tetapkan rumah dan area kerja sebelum memeriksa sumber.",
+  "message.eternalfriends.worksite_owner_unavailable": "Pemeriksaan sumber memerlukan pendamping aktif di dimensi ini.",
+  "message.eternalfriends.worksite_outside": "Sumber berada di luar area kerja yang disetujui.",
+  "message.eternalfriends.worksite_protected": "Blok sumber dilindungi.",
+  "message.eternalfriends.worksite_unloaded": "Chunk yang berisi sumber sedang tidak termuat.",
+  "message.eternalfriends.worksite_unlearned": "Pegang contoh yang sudah dipelajari dan cocok dengan blok sumber.",
+  "message.eternalfriends.worksite_disabled": "Jenis pekerjaan itu dinonaktifkan di pengaturan server.",
+  "message.eternalfriends.worksite_denied": "Aturan perlindungan menolak pekerjaan di sini.",
+  "message.eternalfriends.worksite_unverified": "Izin klaim dan asal alami blok belum dapat diverifikasi.",
+  "message.eternalfriends.worksite_allowed": "Pemeriksaan izin lulus. Pengumpulan resource masih dinonaktifkan."
 }

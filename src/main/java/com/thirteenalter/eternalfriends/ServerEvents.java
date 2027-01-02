@@ -94,9 +94,42 @@ public final class ServerEvents {
                 .then(Commands.literal("home").executes(context -> home(context.getSource().getPlayerOrException()))
                         .then(Commands.literal("set").executes(context -> setHome(context.getSource().getPlayerOrException())))
                         .then(Commands.literal("recall").executes(context -> recallHome(context.getSource().getPlayerOrException()))))
+                .then(Commands.literal("worksite")
+                        .then(Commands.literal("set").executes(context -> setWorksite(context.getSource().getPlayerOrException())))
+                        .then(Commands.literal("check").executes(context -> checkWorksite(context.getSource().getPlayerOrException()))))
                 .then(Commands.literal("journal").executes(context -> showJournal(context.getSource().getPlayerOrException()))
                         .then(Commands.argument("sample", ResourceLocationArgument.id()).executes(context ->
                                 showObservation(context.getSource().getPlayerOrException(), ResourceLocationArgument.getId(context, "sample"))))));
+    }
+
+    private static int setWorksite(ServerPlayer player) {
+        Companion companion = loadedCompanion(player);
+        if (companion == null) {
+            return 0;
+        }
+        if (!companion.setWorksite(player)) {
+            player.sendSystemMessage(Component.translatable("message.eternalfriends.worksite_set_failed"));
+            return 0;
+        }
+        var position = player.blockPosition();
+        player.sendSystemMessage(Component.translatable("message.eternalfriends.worksite_set", position.getX(),
+                position.getY(), position.getZ()));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int checkWorksite(ServerPlayer player) {
+        Companion companion = loadedCompanion(player);
+        if (companion == null) {
+            return 0;
+        }
+        var position = ResourceJournal.visibleBlock(player);
+        if (position == null) {
+            player.sendSystemMessage(Component.translatable("message.eternalfriends.survey_source"));
+            return 0;
+        }
+        var decision = ExpeditionProtection.check(player, companion, position);
+        player.sendSystemMessage(decision.message());
+        return decision == ExpeditionProtection.Decision.ALLOWED ? Command.SINGLE_SUCCESS : 0;
     }
 
     private static int home(ServerPlayer player) {

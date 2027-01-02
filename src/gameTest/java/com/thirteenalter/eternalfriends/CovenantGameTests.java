@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
@@ -706,6 +707,68 @@ public final class CovenantGameTests {
                 "Recall failed after restoring safe ground");
         helper.assertTrue(companion.blockPosition().equals(home.pos()) && companion.saveWithoutId(new CompoundTag()).getBoolean("Stay"),
                 "The same companion did not return home and stay in place");
+        helper.succeed();
+    }
+
+    @GameTest(template = "covenant_test")
+    public static void expeditionPreviewDeniesProtectedAndUnverifiedSources(GameTestHelper helper) throws CommandSyntaxException {
+        ServerPlayer owner = newPlayer(helper, "worksite_owner");
+        login(owner);
+        helper.assertTrue(useLetter(owner).consumesAction(), "Initial summon failed");
+        var level = helper.getLevel();
+        var server = level.getServer();
+        Companion companion = CovenantData.get(server).loaded(server, owner.getUUID());
+        helper.assertTrue(companion != null && companion.setHome(owner), "Could not set a home");
+        BlockPos source = helper.absolutePos(new BlockPos(4, 1, 3));
+        level.setBlockAndUpdate(source, Blocks.IRON_ORE.defaultBlockState());
+        ItemStack sample = new ItemStack(Items.RAW_IRON, 3);
+        owner.setItemInHand(InteractionHand.MAIN_HAND, sample);
+        var commands = server.getCommands().getDispatcher();
+        helper.assertValueEqual(commands.execute("eternalfriends learn", owner.createCommandSourceStack()), 1, "Teach ore");
+
+        int radius = Settings.HOME_PROTECTION_RADIUS.get();
+        boolean allowMining = Settings.ALLOW_MINING.get();
+        try {
+            Settings.HOME_PROTECTION_RADIUS.set(1);
+            helper.assertValueEqual(commands.execute("eternalfriends worksite set", owner.createCommandSourceStack()), 1,
+                    "Owner could not set a worksite outside home protection");
+            var worksite = companion.worksite();
+            companion.load(companion.saveWithoutId(new CompoundTag()));
+            helper.assertValueEqual(companion.worksite(), worksite, "Worksite after NBT reload");
+            helper.assertValueEqual(ExpeditionProtection.check(owner, companion, companion.home().pos()),
+                    ExpeditionProtection.Decision.PROTECTED, "Home protection decision");
+            Settings.ALLOW_MINING.set(false);
+            helper.assertValueEqual(ExpeditionProtection.check(owner, companion, source), ExpeditionProtection.Decision.DISABLED,
+                    "Mining without server opt-in");
+            Settings.ALLOW_MINING.set(true);
+            helper.assertValueEqual(ExpeditionProtection.check(owner, companion, source), ExpeditionProtection.Decision.UNVERIFIED,
+                    "Missing claim and origin verification");
+
+            AtomicBoolean veto = new AtomicBoolean(true);
+            Consumer<ExpeditionPermissionEvent> provider = event -> {
+                if (event.owner() == owner && event.position().equals(source)) {
+                    event.confirmClaimAccess();
+                    event.confirmNaturalOrigin();
+                    event.setCanceled(veto.get());
+                }
+            };
+            NeoForge.EVENT_BUS.addListener(provider);
+            try {
+                helper.assertValueEqual(ExpeditionProtection.check(owner, companion, source), ExpeditionProtection.Decision.DENIED,
+                        "Protection event veto");
+                veto.set(false);
+                helper.assertValueEqual(ExpeditionProtection.check(owner, companion, source), ExpeditionProtection.Decision.ALLOWED,
+                        "Verified permission preview");
+            } finally {
+                NeoForge.EVENT_BUS.unregister(provider);
+            }
+            helper.assertTrue(level.getBlockState(source).is(Blocks.IRON_ORE) && sample.getCount() == 3
+                            && companion.saveWithoutId(new CompoundTag()).getInt("XP") == 0,
+                    "The permission previews mutated a block, sample or XP");
+        } finally {
+            Settings.HOME_PROTECTION_RADIUS.set(radius);
+            Settings.ALLOW_MINING.set(allowMining);
+        }
         helper.succeed();
     }
 

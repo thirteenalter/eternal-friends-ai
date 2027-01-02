@@ -47,6 +47,7 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
     private final ResourceJournal resourceJournal = new ResourceJournal();
     private boolean stay;
     private @Nullable GlobalPos home;
+    private @Nullable GlobalPos worksite;
     private int pulseCooldown, combatCooldown, distress;
     private float pendingLoss;
     private ServerPlayer pulseRecipient;
@@ -71,6 +72,7 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
     int progressionLevel() { return progress.level(); }
     ResourceJournal resourceJournal() { return resourceJournal; }
     @Nullable GlobalPos home() { return home; }
+    @Nullable GlobalPos worksite() { return worksite; }
     int recoveryTicks() { return recovery.remaining(); }
 
     boolean isRecoveryPaused(ServerPlayer player) {
@@ -100,6 +102,14 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
         }
         moveToLanding(home.pos(), getYRot());
         setStay(true);
+        return true;
+    }
+
+    boolean setWorksite(ServerPlayer player) {
+        if (!ExpeditionProtection.canSetWorksite(player, this)) {
+            return false;
+        }
+        worksite = GlobalPos.of(player.level().dimension(), player.blockPosition().immutable());
         return true;
     }
 
@@ -406,6 +416,9 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
         if (home != null) {
             GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, home).result().ifPresent(value -> tag.put("Home", value));
         }
+        if (worksite != null) {
+            GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, worksite).result().ifPresent(value -> tag.put("Worksite", value));
+        }
     }
 
     @Override
@@ -421,6 +434,7 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
         combatCooldown = Math.clamp(tag.getInt("CombatCooldown"), 0, 100);
         resourceJournal.load(tag.getCompound("ResourceJournal"));
         home = tag.contains("Home") ? GlobalPos.CODEC.parse(NbtOps.INSTANCE, tag.get("Home")).result().orElse(null) : null;
+        worksite = tag.contains("Worksite") ? GlobalPos.CODEC.parse(NbtOps.INSTANCE, tag.get("Worksite")).result().orElse(null) : null;
         applyStats();
         setHealth(Math.clamp(getHealth(), 1, getMaxHealth()));
     }

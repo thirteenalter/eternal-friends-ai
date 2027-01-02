@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add owner-defined worksites and a read-only permission preview. Enforce home protection, worksite radius, allowed dimensions, spawn protection, block deny rules, and explicit claim and natural-origin verification before any future gatherer can request permission.
+- Record the passing home persistence and hazard rejection GameTest.
 - Add a persistent companion home and owner-only recall to its loaded, safe landing position within the same dimension.
 - Record the passing inventory transfer, expansion, full-inventory remainder and player save round-trip GameTest.
 - Record the passing visible-resource survey, melee reach and owner-death regressions.

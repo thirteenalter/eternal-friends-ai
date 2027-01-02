@@ -32,7 +32,8 @@ Linux/macOS: `bash scripts/test-core.sh`, `./gradlew clean build --stacktrace`, 
 6. `/eternalfriends recover` mengganti surat/seal hilang dengan kredensial baru jika item sah tidak ada di inventory. Salinan lama seharusnya tidak dapat digunakan; tidak menghapus salinan fisik dalam chest.
 7. Uji companion terhadap monster; damage valid semestinya memberi pulse, lethal damage semestinya menyebabkan downed dan Darkness 100 tick pada pemilik. Default recovery 900 tick (45 detik pada 20 TPS), dijeda jika pemilik offline atau entity tidak tick. Jangan menganggap ini telah terverifikasi di game.
 8. Gunakan `/eternalfriends home set` saat dekat pendamping aktif untuk menetapkan rumah yang aman. Gunakan `/eternalfriends home recall` agar pendamping kembali dan tetap di sana selama rumah masih termuat di dimensi yang sama.
-9. Untuk uji multiplayer gunakan dua akun pada world terpisah dan ikuti matrix dalam TEST_REPORT.md. Jika crash, simpan `logs/latest.log`, `crash-reports` dan hash JAR.
+9. Gunakan `/eternalfriends worksite set` di luar radius rumah saat berada dekat pendamping. Pegang contoh yang sudah dipelajari, lihat blok sumber, lalu gunakan `/eternalfriends worksite check` untuk memeriksa izin. Semua jenis pengumpulan masih dinonaktifkan.
+10. Untuk uji multiplayer gunakan dua akun pada world terpisah dan ikuti matrix dalam TEST_REPORT.md. Jika crash, simpan `logs/latest.log`, `crash-reports` dan hash JAR.
 
 Server config di `<world>/serverconfig/eternalfriends-server.toml` diharapkan dibuat oleh NeoForge setelah world dimuat. Nama/lokasi ini belum diuji. Pengaturan: recoveryTicks (600–1200), collapseDarknessTicks (0–200), soulPulse, soulAudio, defendAgainstMonsters, milestoneAura. Belum ada menu aksesibilitas client.
 

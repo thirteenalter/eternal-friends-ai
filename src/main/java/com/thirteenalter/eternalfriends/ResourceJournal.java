@@ -116,17 +116,11 @@ final class ResourceJournal {
         if (lesson == null || owner.isCreative() || owner.isSpectator()) {
             return SurveyResult.SAMPLE_UNKNOWN;
         }
-        var level = owner.serverLevel();
-        double reach = Math.min(6, owner.blockInteractionRange());
-        Vec3 eye = owner.getEyePosition(1);
-        Vec3 end = eye.add(owner.getViewVector(1).scale(reach));
-        BlockPos min = BlockPos.containing(Math.min(eye.x, end.x), Math.min(eye.y, end.y), Math.min(eye.z, end.z));
-        BlockPos max = BlockPos.containing(Math.max(eye.x, end.x), Math.max(eye.y, end.y), Math.max(eye.z, end.z));
-        if (!CovenantItem.chunksLoaded(level, min, max, 1)
-                || !(owner.pick(reach, 1, false) instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
+        BlockPos position = visibleBlock(owner);
+        if (position == null) {
             return SurveyResult.SOURCE_NOT_VISIBLE;
         }
-        BlockPos position = hit.getBlockPos();
+        var level = owner.serverLevel();
         BlockState state = level.getBlockState(position);
         if (!level.getWorldBorder().isWithinBounds(position) || !PROFILES.get(sample).matches(state)) {
             return SurveyResult.SOURCE_NOT_VISIBLE;
@@ -144,6 +138,25 @@ final class ResourceJournal {
         }
         observations.add(observation);
         return SurveyResult.RECORDED;
+    }
+
+    boolean matchesLearnedHeld(ServerPlayer owner, BlockState state) {
+        Item sample = owner.getMainHandItem().getItem();
+        return learned.containsKey(sample) && PROFILES.get(sample).matches(state);
+    }
+
+    static @Nullable BlockPos visibleBlock(ServerPlayer owner) {
+        var level = owner.serverLevel();
+        double reach = Math.min(6, owner.blockInteractionRange());
+        Vec3 eye = owner.getEyePosition(1);
+        Vec3 end = eye.add(owner.getViewVector(1).scale(reach));
+        BlockPos min = BlockPos.containing(Math.min(eye.x, end.x), Math.min(eye.y, end.y), Math.min(eye.z, end.z));
+        BlockPos max = BlockPos.containing(Math.max(eye.x, end.x), Math.max(eye.y, end.y), Math.max(eye.z, end.z));
+        if (!CovenantItem.chunksLoaded(level, min, max, 1)
+                || !(owner.pick(reach, 1, false) instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
+            return null;
+        }
+        return hit.getBlockPos();
     }
 
     Component summary() {
