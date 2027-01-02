@@ -28,5 +28,8 @@
   "message.eternalfriends.journal_standard_risk": "standar",
   "message.eternalfriends.journal_high_risk": "tinggi",
   "message.eternalfriends.journal_empty": "Pendamping belum mempelajari resource.",
-  "message.eternalfriends.journal": "Resource yang sudah dipelajari: %s"
+  "message.eternalfriends.journal": "Resource yang sudah dipelajari: %s",
+  "container.eternalfriends.companion_pack": "Tas Pendamping (Shift-klik)",
+  "message.eternalfriends.inventory_nearby": "Dekati pendamping dalam jarak enam blok untuk membuka tasnya.",
+  "message.eternalfriends.inventory_locked": "Tas pendamping tidak dapat diverifikasi. Pulihkan cadangan data pemain yang konsisten sebelum mengambil barang."
 }

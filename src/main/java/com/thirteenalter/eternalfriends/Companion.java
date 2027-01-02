@@ -60,6 +60,7 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
     public UUID ownerId(){return owner;}
     public int skin(){return entityData.get(SKIN);}
     public boolean downed(){return entityData.get(DOWN);}
+    int progressionLevel() { return progress.level(); }
     ResourceJournal resourceJournal() { return resourceJournal; }
     int recoveryTicks() { return recovery.remaining(); }
 

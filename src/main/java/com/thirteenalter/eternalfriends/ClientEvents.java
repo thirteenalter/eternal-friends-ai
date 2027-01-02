@@ -2,6 +2,7 @@ package com.thirteenalter.eternalfriends;
 import com.thirteenalter.eternalfriends.core.Recovery;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -12,6 +13,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 
 @EventBusSubscriber(modid=EternalFriends.ID,value=Dist.CLIENT)
@@ -19,6 +21,12 @@ public final class ClientEvents {
     private static long until;
     private static float strength;
     private static SoulStatus soulStatus;
+
+    @SubscribeEvent
+    public static void registerScreens(RegisterMenuScreensEvent event) {
+        event.register(EternalFriends.SMALL_PACK.get(), ContainerScreen::new);
+        event.register(EternalFriends.LARGE_PACK.get(), ContainerScreen::new);
+    }
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {

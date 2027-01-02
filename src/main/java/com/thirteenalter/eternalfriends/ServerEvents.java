@@ -8,6 +8,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -84,11 +85,12 @@ public final class ServerEvents {
         event.getDispatcher().register(Commands.literal("eternalfriends")
                 .then(Commands.literal("recover").executes(context -> recover(context.getSource().getPlayerOrException())))
                 .then(Commands.literal("learn").executes(context -> learn(context.getSource().getPlayerOrException())))
+                .then(Commands.literal("inventory").executes(context -> inventory(context.getSource().getPlayerOrException())))
                 .then(Commands.literal("journal").executes(context -> showJournal(context.getSource().getPlayerOrException()))));
     }
 
     private static int learn(ServerPlayer player) {
-        Companion companion = journalCompanion(player);
+        Companion companion = loadedCompanion(player);
         if (companion == null) {
             return 0;
         }
@@ -116,7 +118,7 @@ public final class ServerEvents {
     }
 
     private static int showJournal(ServerPlayer player) {
-        Companion companion = journalCompanion(player);
+        Companion companion = loadedCompanion(player);
         if (companion == null) {
             return 0;
         }
@@ -124,7 +126,29 @@ public final class ServerEvents {
         return Command.SINGLE_SUCCESS;
     }
 
-    private static Companion journalCompanion(ServerPlayer player) {
+    private static int inventory(ServerPlayer player) {
+        Companion companion = loadedCompanion(player);
+        if (companion == null) {
+            return 0;
+        }
+        if (!CompanionInventoryMenu.canAccess(player, companion)) {
+            player.sendSystemMessage(Component.translatable("message.eternalfriends.inventory_nearby"));
+            return 0;
+        }
+        var storage = player.getData(EternalFriends.COMPANION_STORAGE).forCompanion(companion);
+        if (storage == null) {
+            player.sendSystemMessage(Component.translatable("message.eternalfriends.inventory_locked"));
+            return 0;
+        }
+        var menuType = storage.getContainerSize() == CompanionStorage.BASE_SIZE
+                ? EternalFriends.SMALL_PACK.get() : EternalFriends.LARGE_PACK.get();
+        var provider = new SimpleMenuProvider((id, inventory, viewer) ->
+                new CompanionInventoryMenu(menuType, id, inventory, storage, companion),
+                Component.translatable("container.eternalfriends.companion_pack"));
+        return player.openMenu(provider).isPresent() ? Command.SINGLE_SUCCESS : 0;
+    }
+
+    private static Companion loadedCompanion(ServerPlayer player) {
         CovenantData data = CovenantData.get(player.server);
         if (!data.available()) {
             reportUnavailable(player);

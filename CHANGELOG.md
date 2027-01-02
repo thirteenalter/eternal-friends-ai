@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add the owner-only companion pack with 27 slots and a permanent expansion to 54 at level 50. Save both inventories in the owner's player record and restrict the menu to shift-click transfers.
+- Record the green integration rerun for covenant ownership, dimension collisions, ordinary discard and Soul recovery snapshots.
 - Add `/eternalfriends learn` and `/eternalfriends journal`. A companion learns a supported sample held by its owner without consuming items or awarding XP. Lesson records survive save and reload.
 - Restore the second owner's seal after the name tag and lead test so the credential rotation assertion starts with its intended inventory state.
 - Protect the canonical companion and its equipment from ordinary destructive entity removal. Keep the normal Minecraft chunk save and unload path.

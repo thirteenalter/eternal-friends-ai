@@ -50,7 +50,7 @@ Repository: `thirteenalter/eternal-friends-ai`. Baseline: `EternalFriendsAI-0.1.
 - [ ] Configuration presets Balanced/Casual/Overpowered, all documented settings, complete EN/ID localization, tags/loot/advancements, resource and dependency validation.
 
 ## P3 — Mandatory release gates
-- [x] Build Success for `7b942b2`: clean build, core suite, eight GameTests, resource checks, distribution inspection and checksum passed in GitHub Actions. [CI run](https://github.com/thirteenalter/eternal-friends-ai/actions/runs/53274261463).
+- [x] Build Success for `beb1eab`: clean build, core suite, ten GameTests, resource checks, distribution inspection and checksum passed in GitHub Actions. [CI run](https://github.com/thirteenalter/eternal-friends-ai/actions/runs/53275931326).
 - [ ] Runtime Success: same JAR/hash loads client and dedicated server without blocking crash; no client-only linkage in dedicated server.
 - [ ] Functional Success: run mandatory matrix from V2.3 sections 30, 32, 33, 34; cover multiplayer with at least two owners, LAN, relog, restart, void, removal, cross-dimension, inventory and protections, network validation, actual milestone effects, asset playback. Include negative and regression tests; profile ticks, memory, paths, packet rates, chunk tickets and entity counts. No open critical/high save or duplication issues.
 - [ ] Gameplay Validation: new survival world, genuine first resource, tool progression, expeditions, leveling, balancing and multiplayer playtest. Manual human results must be distinguished from automation. Do not claim 100% bug-free.

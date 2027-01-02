@@ -28,5 +28,8 @@
   "message.eternalfriends.journal_standard_risk": "standard",
   "message.eternalfriends.journal_high_risk": "high",
   "message.eternalfriends.journal_empty": "Your companion has yet to learn a resource.",
-  "message.eternalfriends.journal": "Learned resources: %s"
+  "message.eternalfriends.journal": "Learned resources: %s",
+  "container.eternalfriends.companion_pack": "Companion Pack (Shift-click)",
+  "message.eternalfriends.inventory_nearby": "Move within six blocks of your companion to open its pack.",
+  "message.eternalfriends.inventory_locked": "The companion's storage could not be verified. Restore a consistent player backup before attempting retrieval."
 }

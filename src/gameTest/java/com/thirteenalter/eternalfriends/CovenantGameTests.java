@@ -27,6 +27,8 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -560,6 +562,69 @@ public final class CovenantGameTests {
         helper.assertValueEqual(companion.saveWithoutId(new CompoundTag()).getCompound("ResourceJournal"), lessons,
                 "The journal changed after NBT reload");
         helper.succeed();
+    }
+
+    @GameTest(template = "covenant_test")
+    @SuppressWarnings("removal") // Minecraft 1.21.1 still provides this connected test player.
+    public static void companionPackTransfersConserveItemsInOnePlayerSave(GameTestHelper helper) throws CommandSyntaxException {
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        try {
+            Vec3 position = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3, 1, 3)));
+            owner.moveTo(position.x, position.y, position.z, 0, 0);
+            helper.assertTrue(useLetter(owner).consumesAction(), "Initial summon failed");
+            var server = helper.getLevel().getServer();
+            Companion companion = CovenantData.get(server).loaded(server, owner.getUUID());
+            helper.assertTrue(companion != null, "Canonical companion missing");
+            ServerPlayer other = newPlayer(helper, "pack_other");
+            var dispatcher = server.getCommands().getDispatcher();
+            helper.assertValueEqual(dispatcher.execute("eternalfriends inventory", other.createCommandSourceStack()), 0,
+                    "Another player opened the owner's pack");
+            helper.assertValueEqual(dispatcher.execute("eternalfriends inventory", owner.createCommandSourceStack()), 1,
+                    "The owner did not open the pack");
+            ChestMenu baseMenu = (ChestMenu) owner.containerMenu;
+            helper.assertValueEqual(baseMenu.getContainer().getContainerSize(), 27, "Initial pack capacity");
+
+            owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GOLD_INGOT, 7));
+            int hotbarSlot = baseMenu.slots.size() - 9 + owner.getInventory().selected;
+            baseMenu.clicked(hotbarSlot, 0, ClickType.QUICK_MOVE, owner);
+            baseMenu.clicked(0, 0, ClickType.PICKUP, owner);
+            helper.assertTrue(baseMenu.quickMoveStack(other, 0).isEmpty(), "Another player extracted items");
+            helper.assertTrue(baseMenu.getCarried().isEmpty() && owner.getInventory().countItem(Items.GOLD_INGOT) == 0
+                            && baseMenu.getContainer().countItem(Items.GOLD_INGOT) == 7,
+                    "Transfer duplicated the item or put it on the cursor");
+
+            var reloaded = new FakePlayer(helper.getLevel(), owner.getGameProfile());
+            reloaded.load(owner.saveWithoutId(new CompoundTag()));
+            var restoredPack = reloaded.getData(EternalFriends.COMPANION_STORAGE).forCompanion(companion);
+            helper.assertTrue(restoredPack != null && restoredPack.countItem(Items.GOLD_INGOT) == 7
+                            && reloaded.getInventory().countItem(Items.GOLD_INGOT) == 0,
+                    "Player save and reload did not conserve the transferred items");
+
+            CompoundTag highLevel = companion.saveWithoutId(new CompoundTag());
+            highLevel.putInt("Level", CompanionStorage.EXPANSION_LEVEL);
+            companion.load(highLevel);
+            helper.assertValueEqual(dispatcher.execute("eternalfriends inventory", owner.createCommandSourceStack()), 1,
+                    "The owner did not reopen the expanded pack");
+            ChestMenu expanded = (ChestMenu) owner.containerMenu;
+            helper.assertTrue(!baseMenu.stillValid(owner) && expanded.getContainer().getContainerSize() == 54
+                            && expanded.getContainer().countItem(Items.GOLD_INGOT) == 7,
+                    "Expansion lost items or left a stale menu active");
+
+            for (int slot = 0; slot < owner.getInventory().items.size(); slot++) {
+                owner.getInventory().setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
+            }
+            expanded.clicked(0, 0, ClickType.QUICK_MOVE, owner);
+            helper.assertValueEqual(expanded.getContainer().countItem(Items.GOLD_INGOT), 7, "Full inventory remainder");
+            owner.getInventory().setItem(0, ItemStack.EMPTY);
+            expanded.clicked(0, 0, ClickType.QUICK_MOVE, owner);
+            helper.assertTrue(expanded.getContainer().countItem(Items.GOLD_INGOT) == 0
+                            && owner.getInventory().countItem(Items.GOLD_INGOT) == 7,
+                    "Retrieval did not conserve the item count");
+            helper.succeed();
+        } finally {
+            owner.closeContainer();
+            helper.getLevel().getServer().getPlayerList().remove(owner);
+        }
     }
 
     private static ServerPlayer newPlayer(GameTestHelper helper, String name) {
