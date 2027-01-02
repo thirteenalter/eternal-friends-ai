@@ -124,6 +124,7 @@ public final class CovenantGameTests {
         helper.assertTrue(companion.mobInteract(other, InteractionHand.MAIN_HAND) == InteractionResult.PASS,
                 "Another owner controlled the companion directly");
         Component name = companion.getName();
+        ItemStack otherSeal = other.getMainHandItem();
         ItemStack nameTag = new ItemStack(Items.NAME_TAG);
         nameTag.set(DataComponents.CUSTOM_NAME, Component.literal("Intruder's name"));
         other.setItemInHand(InteractionHand.MAIN_HAND, nameTag);
@@ -133,6 +134,7 @@ public final class CovenantGameTests {
         other.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.LEAD));
         helper.assertTrue(other.interactOn(companion, InteractionHand.MAIN_HAND) == InteractionResult.FAIL
                         && !companion.isLeashed(), "A non-owner leashed the companion");
+        other.setItemInHand(InteractionHand.MAIN_HAND, otherSeal);
         owner.setItemInHand(InteractionHand.MAIN_HAND, firstLetter.copy());
         helper.assertTrue(useLetter(owner).consumesAction(), "The owner's existing letter did not convert");
         helper.assertTrue(data.loaded(helper.getLevel().getServer(), owner.getUUID()) == companion,
