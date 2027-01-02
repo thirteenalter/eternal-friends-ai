@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep unauthorized companions and ambiguous bonds out of vanilla death and equipment drops. Handle direct zero-health transitions through the same collapse gate as damage.
+- Verify the vanilla `/kill` command against the canonical companion and exercise direct death calls on an unauthorized orphan in GameTests.
+- Record the successful clean build and eight GameTests covering safe wake, the updated combat guards and Soul Collapse after generic damage.
 - Mark worlds before publishing the first covenant reservation and when loading existing bonds. A missing ledger in a marked world blocks replacement credentials and companion summons until the original ledger is restored.
 - Block vanilla cross-dimension portals and teleports for companions. Minecraft 1.21.1 can remove the source before confirming the destination accepted it. Same-dimension seal recall is available.
 - Keep gravity and block collision active for unmounted companions when goals are paused. Downed companions can land and complete recovery after reaching safe ground.

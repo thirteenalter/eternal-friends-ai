@@ -224,7 +224,7 @@ public final class CovenantGameTests {
 
     @GameTest(template = "covenant_test")
     @SuppressWarnings("removal") // Minecraft 1.21.1 still provides this connected test player.
-    public static void collapseAppliesDarknessOnceWithoutDamagingOwner(GameTestHelper helper) {
+    public static void collapseAppliesDarknessOnceWithoutDamagingOwner(GameTestHelper helper) throws CommandSyntaxException {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         try {
             Vec3 position = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3, 1, 3)));
@@ -234,9 +234,10 @@ public final class CovenantGameTests {
             var server = level.getServer();
             Companion companion = CovenantData.get(server).loaded(server, owner.getUUID());
             helper.assertTrue(companion != null, "Canonical companion missing");
+            companion.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
 
             float ownerHealth = owner.getHealth();
-            companion.hurt(level.damageSources().generic(), 1000);
+            server.getCommands().getDispatcher().execute("kill " + companion.getUUID(), server.createCommandSourceStack());
             var darkness = owner.getEffect(MobEffects.DARKNESS);
             helper.assertTrue(companion.downed() && darkness != null && darkness.getDuration() == 100,
                     "Collapse did not apply the default 100 ticks of Darkness");
@@ -246,10 +247,28 @@ public final class CovenantGameTests {
             companion.hurt(level.damageSources().generic(), 1000);
             companion.load(companion.saveWithoutId(new CompoundTag()));
             helper.assertTrue(!owner.hasEffect(MobEffects.DARKNESS), "Damage or reload replayed Collapse");
+            helper.assertTrue(!companion.isRemoved() && companion.getMainHandItem().is(Items.IRON_SWORD)
+                            && CovenantData.get(server).loaded(server, owner.getUUID()) == companion,
+                    "Kill command removed the bond or dropped its equipment");
             helper.succeed();
         } finally {
             helper.getLevel().getServer().getPlayerList().remove(owner);
         }
+    }
+
+    @GameTest(template = "covenant_test")
+    public static void unauthorizedCompanionCannotDropEquipmentThroughDeath(GameTestHelper helper) {
+        var level = helper.getLevel();
+        Companion orphan = helper.spawn(EternalFriends.COMPANION.get(), 3, 1, 3);
+        orphan.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+        orphan.setDropChance(EquipmentSlot.MAINHAND, 2);
+        helper.assertTrue(!orphan.hurt(level.damageSources().generic(), 1000), "An orphan accepted damage");
+        orphan.die(level.damageSources().generic());
+        orphan.setHealth(0);
+        orphan.tick();
+        helper.assertTrue(!orphan.isRemoved() && orphan.isAlive() && orphan.getMainHandItem().is(Items.IRON_SWORD),
+                "An orphan entered vanilla death or dropped its equipment");
+        helper.succeed();
     }
 
     @GameTest(template = "covenant_test")

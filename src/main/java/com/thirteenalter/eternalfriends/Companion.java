@@ -145,9 +145,12 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
         return hit;
     }
     @Override public void die(DamageSource source){
-        if(level().isClientSide)return;
-        if(!authorized()){super.die(source);return;}
-        if(!recovery.collapse(Settings.RECOVERY.get()))return;
+        if(level().isClientSide || isRemoved())return;
+        if (!authorized() || !recovery.collapse(Settings.RECOVERY.get())) {
+            // An orphan or ambiguous bond must not drop equipment or enter vanilla death.
+            setHealth(Math.max(1, getHealth()));
+            return;
+        }
         entityData.set(DOWN,true);setHealth(1);setNoAi(true);setTarget(null);getNavigation().stop();setDeltaMovement(Vec3.ZERO);clearPendingLoss();
         ServerPlayer p=ownerPlayer();if(p!=null){
             int ticks=Settings.DARKNESS.get();var existing=p.getEffect(MobEffects.DARKNESS);
@@ -155,6 +158,17 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
             notifyOwner(p,1,1,"message.eternalfriends.collapse",EternalFriends.COLLAPSE.get());
         }
     }
+
+    @Override
+    protected void tickDeath() {
+        if (level().isClientSide) {
+            super.tickDeath();
+        } else {
+            // Some integrations set health directly and skip hurt() and die().
+            die(damageSources().generic());
+        }
+    }
+
     private void notifyOwner(ServerPlayer p,int kind,float intensity,String message,net.minecraft.sounds.SoundEvent sound){
         Resonance.send(p,kind,intensity);p.sendSystemMessage(Component.translatable(message));if(Settings.SOUL_AUDIO.get())p.playNotifySound(sound,SoundSource.PLAYERS,.65f,1);
     }
