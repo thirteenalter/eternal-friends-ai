@@ -10,7 +10,7 @@ Repository: `thirteenalter/eternal-friends-ai`. Baseline: `EternalFriendsAI-0.1.
 ## P0 — Build and safety blockers (do first, separate small PRs)
 - [x] Inspect the latest public CI result, verify the 9.2.1 wrapper, fix the standalone test source-set configuration from the failing revision, and rerun core and asset checks. `coreTest` remains mandatory and JUnit uses standard Gradle discovery.
 - [x] Retrieve the authenticated Build #1 log and confirm the replacement workflow on GitHub. Build #1 failed at Gradle test discovery. The replacement workflow passed for `a51a5ce`.
-- [ ] Confirm evidence and artifact handling on a cached CI rerun.
+- [x] Confirm evidence and artifact handling on a cached CI rerun. Gradle restored the cache, four GameTests passed, and CI uploaded the alpha distribution and logs. [CI run](https://github.com/thirteenalter/eternal-friends-ai/actions/runs/53231320299).
 - [ ] Confirm CI artifact is the distribution JAR, has classes/metadata/assets, excludes test classes/secrets/dev caches, and includes verified SHA-256. Upload logs on failure, never upload a release JAR on a failed build. Check workflow permissions and use least privilege. Keep alpha label until all release gates pass. CI artifact retention currently 14 days; optional versioned releases only with owner approval.
 - [x] Replace the observed deprecations in `ClientEvents` and `CovenantItem` after consulting pinned FML and NeoForm sources. Main and GameTest sources compile on JDK 21.
 - [x] Add JUnit tests and required Minecraft GameTests for covenant operations. Execute them on NeoForge 21.1.269 via the development launcher. The GameTest source set and structure fixture stay out of the distribution JAR.
@@ -19,7 +19,7 @@ Repository: `thirteenalter/eternal-friends-ai`. Baseline: `EternalFriendsAI-0.1.
 - [ ] Reconcile a stranded reservation after unclean termination, chunk unload or an entity removed externally. Test simultaneous real clients, duplicate UUIDs across levels, corrupted or missing files on server startup, and unauthorized orphans that still reject damage. Keep the same identity and inventory when recovery is eventually possible.
 - [ ] `Companion.die/hurt/tick`: GameTests cover canceled incoming damage, player damage, repeated lethal hits, downed NBT with equipment and offline pause. Validate death-event interoperability, projectiles, environment, void, absorption, totems, safe wake, physics/hitbox, online recovery, and `/kill`. Define safe recovery after removal.
 - [x] Validate ordinary summons and hazardous landing rejection in GameTests. The shared landing check uses the entity bounding box, border, build height, loaded chunks, support, collisions, and hazards. [CI run](https://github.com/thirteenalter/eternal-friends-ai/actions/runs/53230647933).
-- [ ] Verify that an existing downed companion holds its position and pauses recovery in the void while its owner is unavailable. Implementation and GameTest are ready for CI.
+- [x] Verify that the same downed companion holds its position and pauses recovery in the void while its owner is unavailable. [GameTest results](https://github.com/thirteenalter/eternal-friends-ai/actions/runs/53231839913).
 - [ ] Validate same-dimension recall and void rescue in the client.
 - [ ] Implement safe dimension transfer and identity recovery after canonical persistence tests. Avoid force-loading chunks.
 - [ ] Combat security: validate target permissions on every attack, no friendly fire (including indirect/projectile/modded attacks), no passive/pet/player harm; check owner offline, dimension change, stay/guard behavior and AI tick ordering. Review whether `super.tick()` can execute AI before offline/authorization checks. No assertion that these risks are reproduced bugs until tested.
@@ -49,7 +49,7 @@ Repository: `thirteenalter/eternal-friends-ai`. Baseline: `EternalFriendsAI-0.1.
 - [ ] Configuration presets Balanced/Casual/Overpowered, all documented settings, complete EN/ID localization, tags/loot/advancements, resource and dependency validation.
 
 ## P3 — Mandatory release gates
-- [x] Build Success for `919338b`: clean build, core and GameTests, resource checks, distribution inspection and checksum passed in GitHub Actions.
+- [x] Build Success for `bbac6d9`: clean build, core suite, five GameTests, resource checks, distribution inspection and checksum passed in GitHub Actions.
 - [ ] Runtime Success: same JAR/hash loads client and dedicated server without blocking crash; no client-only linkage in dedicated server.
 - [ ] Functional Success: run mandatory matrix from V2.3 sections 30, 32, 33, 34; cover multiplayer with at least two owners, LAN, relog, restart, void, removal, cross-dimension, inventory and protections, network validation, actual milestone effects, asset playback. Include negative and regression tests; profile ticks, memory, paths, packet rates, chunk tickets and entity counts. No open critical/high save or duplication issues.
 - [ ] Gameplay Validation: new survival world, genuine first resource, tool progression, expeditions, leveling, balancing and multiplayer playtest. Manual human results must be distinguished from automation. Do not claim 100% bug-free.

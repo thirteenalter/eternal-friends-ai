@@ -1,6 +1,6 @@
 # Known issues / release blockers — 0.1.0-alpha
 
-**Alpha.** The clean build and GameTests passed in CI on `a51a5ce`. Packaged client startup and survival play are still unverified. Current gameplay scope is singleplayer offline. Use a disposable world.
+**Alpha.** The clean build and five GameTests passed in CI on `bbac6d9`. Packaged client startup and survival play are still unverified. Current gameplay scope is singleplayer offline. Use a disposable world.
 
 ## Scope and explicit gaps against V2.3
 - Foundation: right-click or sneak-click selects gender and randomizes skin. The selection GUI, custom names, appearance preview and portal sequence are absent. Physical copies of old credentials may remain after rotation. Repeated recovery of the same item is limited to once per second per player.
@@ -23,4 +23,4 @@ Use the pinned toolchain and the official Gradle 9.2.1 wrapper JAR. The next run
 ## GeckoLib prototype blockers
 GeckoLib 4.7.5 is required. Client checks remain for equipment rendering, animation transitions, nameplates, head tracking, and downed pose. Twelve textures use six geometry layouts.
 
-- The landing check covers nearby hazards recognized by Minecraft pathfinding. A loaded companion can wait in the void until its owner and a safe landing are available. In-client rescue, cross-dimension recall, and recovery of a missing companion remain open.
+- The landing check covers nearby hazards recognized by Minecraft pathfinding. A GameTest verified that an existing downed companion waits in the void with recovery paused while its owner is unavailable. Finding a landing in a live client, cross-dimension recall, and recovery of a missing companion remain open.
