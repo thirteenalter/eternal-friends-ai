@@ -525,6 +525,43 @@ public final class CovenantGameTests {
         return NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()).getCompound("data");
     }
 
+    @GameTest(template = "covenant_test")
+    public static void learnsHeldSamplesWithoutConsumingOrAwardingXp(GameTestHelper helper) throws CommandSyntaxException {
+        ServerPlayer owner = newPlayer(helper, "sample_owner");
+        ServerPlayer other = newPlayer(helper, "sample_other");
+        login(owner);
+        helper.assertTrue(useLetter(owner).consumesAction(), "Initial summon failed");
+        var server = helper.getLevel().getServer();
+        Companion companion = CovenantData.get(server).loaded(server, owner.getUUID());
+        helper.assertTrue(companion != null, "Canonical companion missing");
+        var commands = server.getCommands().getDispatcher();
+
+        ItemStack sample = new ItemStack(Items.RAW_IRON, 3);
+        other.setItemInHand(InteractionHand.MAIN_HAND, sample.copy());
+        helper.assertValueEqual(commands.execute("eternalfriends learn", other.createCommandSourceStack()), 0,
+                "Another player taught the owner's companion");
+        owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+        helper.assertValueEqual(commands.execute("eternalfriends learn", owner.createCommandSourceStack()), 0,
+                "An unsupported sample was accepted");
+
+        owner.setItemInHand(InteractionHand.MAIN_HAND, sample);
+        helper.assertValueEqual(commands.execute("eternalfriends learn", owner.createCommandSourceStack()), 1,
+                "The server did not learn the held sample");
+        helper.assertTrue(owner.getMainHandItem() == sample && sample.getCount() == 3, "Teaching consumed the sample");
+        CompoundTag saved = companion.saveWithoutId(new CompoundTag());
+        helper.assertValueEqual(saved.getInt("XP"), 0, "Teaching granted XP without completed work");
+        CompoundTag lessons = saved.getCompound("ResourceJournal");
+        helper.assertValueEqual(lessons.size(), 1, "An extra resource unlocked");
+        helper.assertValueEqual(lessons.getCompound("minecraft:raw_iron").getString("Dimension"),
+                helper.getLevel().dimension().location().toString(), "Lesson dimension");
+        companion.load(saved);
+        helper.assertValueEqual(commands.execute("eternalfriends learn", owner.createCommandSourceStack()), 0,
+                "Reload permitted the same sample to be learned again");
+        helper.assertValueEqual(companion.saveWithoutId(new CompoundTag()).getCompound("ResourceJournal"), lessons,
+                "The journal changed after NBT reload");
+        helper.succeed();
+    }
+
     private static ServerPlayer newPlayer(GameTestHelper helper, String name) {
         var player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), name));
         Vec3 position = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3, 1, 3)));

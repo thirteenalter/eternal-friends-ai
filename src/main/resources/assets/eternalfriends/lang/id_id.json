@@ -19,5 +19,14 @@
   "message.eternalfriends.follow": "Pendamping: Aku akan mengikutimu.",
   "hud.eternalfriends.recovery": "Pemulihan jiwa: %s dtk",
   "hud.eternalfriends.recovery_paused": "Pemulihan jiwa dijeda: %s dtk",
-  "hud.eternalfriends.soul_unavailable": "Status pendamping tidak tersedia"
+  "hud.eternalfriends.soul_unavailable": "Status pendamping tidak tersedia",
+  "message.eternalfriends.learn_nearby": "Dekati pendamping yang aktif dalam jarak enam blok untuk mengajarkan resource.",
+  "message.eternalfriends.learn_sample_required": "Pegang contoh resource yang didukung di tangan utama dalam mode Survival atau Adventure.",
+  "message.eternalfriends.learn_known": "%s sudah tercatat di jurnal resource.",
+  "message.eternalfriends.learned": "Mempelajari %1$s. Sumber: %2$s. Alat: %3$s. Risiko: %4$s.",
+  "message.eternalfriends.journal_hand": "Tidak perlu alat",
+  "message.eternalfriends.journal_standard_risk": "standar",
+  "message.eternalfriends.journal_high_risk": "tinggi",
+  "message.eternalfriends.journal_empty": "Pendamping belum mempelajari resource.",
+  "message.eternalfriends.journal": "Resource yang sudah dipelajari: %s"
 }

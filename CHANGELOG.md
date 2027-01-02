@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Add `/eternalfriends learn` and `/eternalfriends journal`. A companion learns a supported sample held by its owner without consuming items or awarding XP. Lesson records survive save and reload.
 - Restore the second owner's seal after the name tag and lead test so the credential rotation assertion starts with its intended inventory state.
 - Protect the canonical companion and its equipment from ordinary destructive entity removal. Keep the normal Minecraft chunk save and unload path.
 - Show the server's recovery timer and pause state in the Soul HUD. Unloaded companions report unavailable status, and status updates play no pulse, sound or Darkness.

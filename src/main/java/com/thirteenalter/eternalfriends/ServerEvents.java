@@ -12,6 +12,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -81,7 +82,59 @@ public final class ServerEvents {
     @SubscribeEvent
     public void commands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("eternalfriends")
-                .then(Commands.literal("recover").executes(context -> recover(context.getSource().getPlayerOrException()))));
+                .then(Commands.literal("recover").executes(context -> recover(context.getSource().getPlayerOrException())))
+                .then(Commands.literal("learn").executes(context -> learn(context.getSource().getPlayerOrException())))
+                .then(Commands.literal("journal").executes(context -> showJournal(context.getSource().getPlayerOrException()))));
+    }
+
+    private static int learn(ServerPlayer player) {
+        Companion companion = journalCompanion(player);
+        if (companion == null) {
+            return 0;
+        }
+        if (!companion.canInteract(player) || companion.downed() || player.distanceToSqr(companion) > 36) {
+            player.sendSystemMessage(Component.translatable("message.eternalfriends.learn_nearby"));
+            return 0;
+        }
+        Item sample = player.getMainHandItem().getItem();
+        ResourceJournal.Profile profile = ResourceJournal.profile(sample);
+        if (profile == null || player.isCreative() || player.isSpectator()) {
+            player.sendSystemMessage(Component.translatable("message.eternalfriends.learn_sample_required"));
+            return 0;
+        }
+        if (!companion.resourceJournal().learnHeldSample(player)) {
+            player.sendSystemMessage(Component.translatable("message.eternalfriends.learn_known", sample.getDescription()));
+            return 0;
+        }
+        Component tool = profile.tool() == Items.AIR ? Component.translatable("message.eternalfriends.journal_hand")
+                : profile.tool().getDescription();
+        Component risk = Component.translatable(profile.highRisk() ? "message.eternalfriends.journal_high_risk"
+                : "message.eternalfriends.journal_standard_risk");
+        player.sendSystemMessage(Component.translatable("message.eternalfriends.learned", sample.getDescription(),
+                profile.sourceLabel(), tool, risk));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int showJournal(ServerPlayer player) {
+        Companion companion = journalCompanion(player);
+        if (companion == null) {
+            return 0;
+        }
+        player.sendSystemMessage(companion.resourceJournal().summary());
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static Companion journalCompanion(ServerPlayer player) {
+        CovenantData data = CovenantData.get(player.server);
+        if (!data.available()) {
+            reportUnavailable(player);
+            return null;
+        }
+        Companion companion = data.loaded(player.server, player.getUUID());
+        if (companion == null) {
+            player.sendSystemMessage(Component.translatable("message.eternalfriends.unloaded"));
+        }
+        return companion;
     }
 
     private static int recover(ServerPlayer player) {

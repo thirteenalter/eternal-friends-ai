@@ -40,6 +40,7 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
     private UUID owner;
     private Progression progress=new Progression(1,0);
     private Recovery recovery=new Recovery(0,900,0);
+    private final ResourceJournal resourceJournal = new ResourceJournal();
     private boolean stay;
     private int pulseCooldown, combatCooldown, distress;
     private float pendingLoss;
@@ -59,6 +60,7 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
     public UUID ownerId(){return owner;}
     public int skin(){return entityData.get(SKIN);}
     public boolean downed(){return entityData.get(DOWN);}
+    ResourceJournal resourceJournal() { return resourceJournal; }
     int recoveryTicks() { return recovery.remaining(); }
 
     boolean isRecoveryPaused(ServerPlayer player) {
@@ -348,8 +350,38 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
         if(p.isShiftKeyDown()&&!downed()){setStay(!stay);p.displayClientMessage(Component.translatable(stay?"message.eternalfriends.stay":"message.eternalfriends.follow"),true);}else status(p);
         return InteractionResult.SUCCESS;
     }
-    @Override public void addAdditionalSaveData(CompoundTag t){super.addAdditionalSaveData(t);if(owner!=null)t.putUUID("Owner",owner);t.putInt("Skin",skin());t.putInt("Level",progress.level());t.putInt("XP",progress.xp());t.putInt("Recovery",recovery.remaining());t.putInt("RecoveryDuration",recovery.duration());t.putLong("Cycle",recovery.cycle());t.putBoolean("Stay",stay);t.putInt("CombatCooldown",combatCooldown);}
-    @Override public void readAdditionalSaveData(CompoundTag t){super.readAdditionalSaveData(t);owner=t.hasUUID("Owner")?t.getUUID("Owner"):null;entityData.set(SKIN,Math.clamp(t.getInt("Skin"),0,11));progress=new Progression(t.getInt("Level"),t.getInt("XP"));recovery=new Recovery(t.getInt("Recovery"),t.getInt("RecoveryDuration"),t.getLong("Cycle"));entityData.set(DOWN,recovery.downed());setNoAi(recovery.downed());stay=t.getBoolean("Stay");combatCooldown=Math.clamp(t.getInt("CombatCooldown"),0,100);applyStats();setHealth(Math.clamp(getHealth(),1,getMaxHealth()));}
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (owner != null) {
+            tag.putUUID("Owner", owner);
+        }
+        tag.putInt("Skin", skin());
+        tag.putInt("Level", progress.level());
+        tag.putInt("XP", progress.xp());
+        tag.putInt("Recovery", recovery.remaining());
+        tag.putInt("RecoveryDuration", recovery.duration());
+        tag.putLong("Cycle", recovery.cycle());
+        tag.putBoolean("Stay", stay);
+        tag.putInt("CombatCooldown", combatCooldown);
+        tag.put("ResourceJournal", resourceJournal.save());
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        entityData.set(SKIN, Math.clamp(tag.getInt("Skin"), 0, 11));
+        progress = new Progression(tag.getInt("Level"), tag.getInt("XP"));
+        recovery = new Recovery(tag.getInt("Recovery"), tag.getInt("RecoveryDuration"), tag.getLong("Cycle"));
+        entityData.set(DOWN, recovery.downed());
+        setNoAi(recovery.downed());
+        stay = tag.getBoolean("Stay");
+        combatCooldown = Math.clamp(tag.getInt("CombatCooldown"), 0, 100);
+        resourceJournal.load(tag.getCompound("ResourceJournal"));
+        applyStats();
+        setHealth(Math.clamp(getHealth(), 1, getMaxHealth()));
+    }
     private final class FollowOwner extends Goal {
         FollowOwner(){setFlags(java.util.EnumSet.of(Flag.MOVE,Flag.LOOK));}
         @Override public boolean canUse(){var p=ownerPlayer();return !stay&&!downed()&&authorized()&&p!=null&&p.isAlive()&&p.level()==level()&&distanceToSqr(p)>16;}
