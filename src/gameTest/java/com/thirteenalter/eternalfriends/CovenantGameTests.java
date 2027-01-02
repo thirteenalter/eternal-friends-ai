@@ -258,6 +258,46 @@ public final class CovenantGameTests {
     }
 
     @GameTest(template = "covenant_test")
+    @SuppressWarnings("removal") // The 1.21.1 helper registers the owner in the real player list.
+    public static void recallsDownedCompanionBeforeWakingOnSafeGround(GameTestHelper helper) {
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        var level = helper.getLevel();
+        try {
+            Vec3 position = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3, 1, 3)));
+            owner.moveTo(position.x, position.y, position.z, 0, 0);
+            helper.assertTrue(useLetter(owner).consumesAction(), "Initial summon failed");
+            CovenantData data = CovenantData.get(level.getServer());
+            Companion companion = data.loaded(level.getServer(), owner.getUUID());
+            helper.assertTrue(companion != null, "Canonical companion missing");
+
+            BlockPos unsafePosition = companion.blockPosition();
+            level.setBlockAndUpdate(unsafePosition.below(), Blocks.MAGMA_BLOCK.defaultBlockState());
+            CompoundTag downed = companion.saveWithoutId(new CompoundTag());
+            downed.putInt("Recovery", 1);
+            companion.load(downed);
+            companion.setDeltaMovement(0, -.05, 0);
+            companion.tick();
+            helper.assertTrue(companion.downed(), "Companion woke on magma");
+            helper.assertValueEqual(companion.saveWithoutId(new CompoundTag()).getInt("Recovery"), 1,
+                    "Last recovery tick on unsafe ground");
+
+            owner.setShiftKeyDown(true);
+            var recall = EternalFriends.SEAL.get().use(level, owner, InteractionHand.MAIN_HAND);
+            helper.assertTrue(recall.getResult().consumesAction() && !companion.blockPosition().equals(unsafePosition),
+                    "The seal did not relocate the downed companion");
+            helper.assertTrue(companion.downed(), "Recall skipped recovery");
+            companion.setDeltaMovement(0, -.05, 0);
+            companion.tick();
+            helper.assertTrue(!companion.downed() && companion.getHealth() == companion.getMaxHealth(),
+                    "The companion did not wake after reaching safe ground");
+            helper.assertTrue(data.loaded(level.getServer(), owner.getUUID()) == companion, "Recall replaced the companion");
+            helper.succeed();
+        } finally {
+            level.getServer().getPlayerList().remove(owner);
+        }
+    }
+
+    @GameTest(template = "covenant_test")
     public static void readsLegacyLedgerAndPersistsReservationBeforePublication(GameTestHelper helper) throws IOException {
         Path directory = Files.createTempDirectory("eternalfriends-ledger-test");
         Path file = directory.resolve("ledger.dat");

@@ -73,13 +73,15 @@ public final class CovenantItem extends Item {
                 serverPlayer.sendSystemMessage(Component.translatable("message.eternalfriends.unloaded"));
                 return InteractionResultHolder.fail(held);
             }
-            if (serverPlayer.isShiftKeyDown() && companion.level() == serverLevel && !companion.downed()) {
+            if (serverPlayer.isShiftKeyDown() && companion.level() == serverLevel) {
                 BlockPos pos = safeNear(serverLevel, serverPlayer, companion);
                 if (pos == null) {
                     serverPlayer.sendSystemMessage(Component.translatable("message.eternalfriends.no_space"));
                 } else {
                     companion.moveToLanding(pos, serverPlayer.getYRot());
-                    companion.setStay(false);
+                    if (!companion.downed()) {
+                        companion.setStay(false);
+                    }
                 }
             }
             companion.status(serverPlayer);
@@ -170,7 +172,7 @@ public final class CovenantItem extends Item {
         return level.noCollision(companion, bounds);
     }
 
-    private static boolean landingChunksLoaded(ServerLevel level, BlockPos min, BlockPos max) {
+    static boolean landingChunksLoaded(ServerLevel level, BlockPos min, BlockPos max) {
         // The path-type check also reads the neighboring blocks around the landing.
         int maxChunkX = SectionPos.blockToSectionCoord(max.getX() + 1);
         int maxChunkZ = SectionPos.blockToSectionCoord(max.getZ() + 1);

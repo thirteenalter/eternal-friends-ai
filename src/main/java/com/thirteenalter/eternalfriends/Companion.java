@@ -19,6 +19,9 @@ import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.PathfindingContext;
+import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.Vec3;
 
 /** Server-owned entity. Missing chunks are never loaded or replaced speculatively. */
@@ -136,6 +139,9 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
         if(downed()){
             setTarget(null);getNavigation().stop();setNoAi(true);setDeltaMovement(0,getDeltaMovement().y,0);
             if(p==null||!p.isAlive()||p.level()!=sl)return;
+            if (recovery.remaining() == 1 && !canWakeHere(sl)) {
+                return;
+            }
             boolean complete=recovery.tick(true);setHealth(Math.max(1,getMaxHealth()*recovery.fraction()));
             if(complete){entityData.set(DOWN,false);setNoAi(false);setHealth(getMaxHealth());notifyOwner(p,2,.7f,"message.eternalfriends.recovered",EternalFriends.RECOVER.get());}
             return;
@@ -158,6 +164,38 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
             if(!Settings.COMBAT.get()||p.level()!=sl||distanceToSqr(p)>400)setTarget(null);
             else if(p.getLastHurtByMob() instanceof Monster m && p.tickCount-p.getLastHurtByMobTimestamp()<100 && m.isAlive() && distanceToSqr(m)<144 && canAttack(m) && tickCount%40==0)setTarget(m);
         }
+    }
+
+    private boolean canWakeHere(ServerLevel level) {
+        if (!onGround() || isOnFire() || isInWater() || isInLava()) {
+            return false;
+        }
+        var bounds = getBoundingBox();
+        BlockPos min = BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ);
+        BlockPos max = BlockPos.containing(Math.nextDown(bounds.maxX), Math.nextDown(bounds.maxY), Math.nextDown(bounds.maxZ));
+        if (level.isOutsideBuildHeight(min.below()) || level.isOutsideBuildHeight(max)
+                || !level.getWorldBorder().isWithinBounds(bounds)
+                || !CovenantItem.landingChunksLoaded(level, min, max) || isInWall()) {
+            return false;
+        }
+        var path = new PathfindingContext(level, this);
+        for (BlockPos foot : BlockPos.betweenClosed(min, max.atY(min.getY()))) {
+            if (dangerousForWake(path.getPathTypeFromState(foot.getX(), foot.getY() - 1, foot.getZ()))
+                    || dangerousForWake(WalkNodeEvaluator.getPathTypeStatic(path, foot.mutable()))
+                    || dangerousForWake(WalkNodeEvaluator.checkNeighbourBlocks(
+                            path, foot.getX(), foot.getY(), foot.getZ(), PathType.WALKABLE))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean dangerousForWake(PathType type) {
+        return switch (type) {
+            case LAVA, WATER, WATER_BORDER, DAMAGE_FIRE, DANGER_FIRE, DAMAGE_OTHER, DANGER_OTHER,
+                    DAMAGE_CAUTIOUS, POWDER_SNOW, DANGER_POWDER_SNOW -> true;
+            default -> false;
+        };
     }
     @Override
     public boolean doHurtTarget(Entity target) {

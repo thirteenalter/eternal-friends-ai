@@ -18,5 +18,9 @@ public record Resonance(int kind,float intensity) implements CustomPacketPayload
     public static void clientReceiver(Consumer<Resonance> listener){receiver=listener;}
     @Override public Type<Resonance> type(){return TYPE;}
     public static void register(RegisterPayloadHandlersEvent event){event.registrar("1").playToClient(TYPE,CODEC,(p,ctx)->ctx.enqueueWork(()->receiver.accept(p)));}
-    public static void send(ServerPlayer owner,int kind,float intensity){if(Settings.PULSE.get())PacketDistributor.sendToPlayer(owner,new Resonance(kind,intensity));}
+    public static void send(ServerPlayer owner, int kind, float intensity) {
+        if (Settings.PULSE.get() && owner.connection != null && owner.connection.hasChannel(TYPE)) {
+            PacketDistributor.sendToPlayer(owner, new Resonance(kind, intensity));
+        }
+    }
 }
