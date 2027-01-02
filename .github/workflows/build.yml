@@ -34,6 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x gradlew
+          bash scripts/test-core.sh 2>&1 | tee ci-core.log
           ./gradlew clean build --build-cache --stacktrace --console=plain 2>&1 | tee ci-build.log
           grep -F 'TOTAL PASS:' ci-build.log
       - name: Run Minecraft GameTests
@@ -81,6 +82,7 @@ jobs:
           path: |
             ci-build.log
             ci-assets.log
+            ci-core.log
             ci-gametest.log
             build/reports/
             run/gametest/logs/
