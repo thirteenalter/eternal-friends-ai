@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Reject damage from a player or companion projectile even when the damage source omits the attacker. Exclude owned hostile mobs from companion targeting and melee.
+- Record the passing JAR content and checksum audit in the checklist and test report.
 - Pause the last recovery tick on hazardous ground. Allow the owner to recall the same downed companion within the dimension so it can wake after landing safely.
 - Send Soul Resonance pulses only on connections that support the mod's payload channel.
 - Verify every packaged class and resource against the clean Gradle outputs before hashing or uploading the alpha JAR. Keep a separate packaging log in CI.

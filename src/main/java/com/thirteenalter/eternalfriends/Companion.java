@@ -18,6 +18,7 @@ import net.minecraft.world.entity.ai.attributes.*;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.PathfindingContext;
@@ -77,16 +78,27 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
     @Override public boolean removeWhenFarAway(double distance){return false;}
     @Override public boolean canAttack(LivingEntity target){
         ServerPlayer p=ownerPlayer();
-        return target instanceof Monster && target.level()==level() && !downed() && getY() > voidRescueHeight() && authorized()
+        return target instanceof Monster && !(target instanceof OwnableEntity pet && pet.getOwnerUUID() != null)
+                && target.level()==level() && !downed() && getY() > voidRescueHeight() && authorized()
                 && p!=null && p.isAlive() && p.level()==level() && Settings.COMBAT.get() && super.canAttack(target);
     }
 
     private double voidRescueHeight() {
         return level().getMinBuildHeight() - 8.0;
     }
+
+    private static boolean isFriendlyAttacker(Entity entity) {
+        return entity instanceof Player || entity instanceof Companion;
+    }
+
     @Override public boolean hurt(DamageSource source,float amount){
         if(level().isClientSide)return super.hurt(source,amount);
-        if(downed()||!authorized()||!Float.isFinite(amount)||amount<=0||source.getEntity() instanceof Player||source.getEntity() instanceof Companion)return false;
+        if(downed()||!authorized()||!Float.isFinite(amount)||amount<=0)return false;
+        Entity direct = source.getDirectEntity();
+        if (isFriendlyAttacker(source.getEntity()) || isFriendlyAttacker(direct)
+                || direct instanceof Projectile projectile && isFriendlyAttacker(projectile.getOwner())) {
+            return false;
+        }
         float before=getHealth();boolean hit=super.hurt(source,amount*(float)(1-Progression.reduction(progress.level())));
         if(!downed()&&hit&&getHealth()<before){pendingLoss=Math.min(getMaxHealth(),pendingLoss+before-getHealth());
             if(source.getEntity() instanceof Monster m && canAttack(m))setTarget(m);

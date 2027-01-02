@@ -16,7 +16,7 @@
 ## Decisions
 Use the pinned toolchain and the official Gradle 9.2.1 wrapper JAR. The next runtime gate requires the verified alpha JAR on both client and dedicated server. Use isolated Minecraft worlds to run the runtime and gameplay matrix.
 
-- The combat safety patch compiles. Specific AI transitions after owner death, relog, or dimension changes still require validation.
+- The combat safety patch compiles. Specific AI transitions after owner death, relog, or dimension changes still require validation. Friendly fire defenses depend on attacker or projectile ownership attribution available to NeoForge. Arbitrary modded damage and indirect fire without attribution remain unverified.
 
 - Revised skins remain procedural classic-model textures; actual in-game rendering, slim models, emissive layers and advanced animations are not validated or implemented by this revision.
 

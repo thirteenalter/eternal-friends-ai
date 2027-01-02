@@ -19,6 +19,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -141,6 +143,12 @@ public final class CovenantGameTests {
         helper.assertTrue(original != null, "Canonical companion missing");
         original.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
         helper.assertTrue(!original.hurt(level.damageSources().playerAttack(owner), 1000), "Player damage was accepted");
+        var arrow = EntityType.ARROW.create(level);
+        helper.assertTrue(arrow != null, "Could not create the owner's arrow");
+        arrow.setOwner(owner);
+        helper.assertTrue(!original.hurt(level.damageSources().arrow(arrow, null), 5)
+                        && original.getHealth() == original.getMaxHealth(),
+                "A projectile without a causing entity bypassed its owner check");
         Consumer<LivingIncomingDamageEvent> cancelDamage = event -> {
             if (event.getEntity() == original) {
                 event.setCanceled(true);
@@ -221,6 +229,20 @@ public final class CovenantGameTests {
             var server = helper.getLevel().getServer();
             Companion companion = CovenantData.get(server).loaded(server, owner.getUUID());
             helper.assertTrue(companion != null, "Canonical companion missing");
+
+            class OwnedZombie extends Zombie implements OwnableEntity {
+                OwnedZombie() {
+                    super(EntityType.ZOMBIE, helper.getLevel());
+                }
+
+                @Override
+                public UUID getOwnerUUID() {
+                    return owner.getUUID();
+                }
+            }
+            var pet = new OwnedZombie();
+            helper.assertTrue(!companion.canAttack(pet) && !companion.doHurtTarget(pet)
+                            && pet.getHealth() == pet.getMaxHealth(), "An owned monster was eligible for friendly fire");
 
             var savedByEvent = helper.spawn(EntityType.ZOMBIE, 2, 1, 3);
             savedByEvent.setHealth(1);
