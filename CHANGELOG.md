@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Enforce companion ownership before vanilla entity interactions can rename or leash it. Extend the stolen-covenant GameTest through the normal interaction entry point.
+- Record the passing portal and teleport rejection regression in CI.
 - Keep unauthorized companions and ambiguous bonds out of vanilla death and equipment drops. Handle direct zero-health transitions through the same collapse gate as damage.
 - Verify the vanilla `/kill` command against the canonical companion and exercise direct death calls on an unauthorized orphan in GameTests.
 - Record the successful clean build and eight GameTests covering safe wake, the updated combat guards and Soul Collapse after generic damage.

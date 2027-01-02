@@ -10,11 +10,13 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -119,6 +121,16 @@ public final class CovenantGameTests {
         helper.assertTrue(companion != null, "Owner's entity not loaded");
         helper.assertTrue(companion.mobInteract(other, InteractionHand.MAIN_HAND) == InteractionResult.PASS,
                 "Another owner controlled the companion directly");
+        Component name = companion.getName();
+        ItemStack nameTag = new ItemStack(Items.NAME_TAG);
+        nameTag.set(DataComponents.CUSTOM_NAME, Component.literal("Intruder's name"));
+        other.setItemInHand(InteractionHand.MAIN_HAND, nameTag);
+        helper.assertTrue(other.interactOn(companion, InteractionHand.MAIN_HAND) == InteractionResult.FAIL
+                        && companion.getName().equals(name) && nameTag.getCount() == 1,
+                "A non-owner changed the companion's name through vanilla interaction");
+        other.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.LEAD));
+        helper.assertTrue(other.interactOn(companion, InteractionHand.MAIN_HAND) == InteractionResult.FAIL
+                        && !companion.isLeashed(), "A non-owner leashed the companion");
         owner.setItemInHand(InteractionHand.MAIN_HAND, firstLetter.copy());
         helper.assertTrue(useLetter(owner).consumesAction(), "The owner's existing letter did not convert");
         helper.assertTrue(data.loaded(helper.getLevel().getServer(), owner.getUUID()) == companion,

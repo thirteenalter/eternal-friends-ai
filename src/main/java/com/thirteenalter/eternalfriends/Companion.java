@@ -78,6 +78,10 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
         return owner != null && level() instanceof ServerLevel sl
                 && CovenantData.get(sl.getServer()).loaded(sl.getServer(), owner) == this;
     }
+
+    boolean canInteract(ServerPlayer player) {
+        return player.isAlive() && player.level() == level() && player.getUUID().equals(owner) && authorized();
+    }
     @Override public boolean removeWhenFarAway(double distance){return false;}
 
     @Override
@@ -324,7 +328,7 @@ public final class Companion extends PathfinderMob implements software.bernie.ge
     public void status(ServerPlayer p){p.displayClientMessage(Component.translatable("message.eternalfriends.status",getName(),progress.level(),progress.xp(),Progression.required(progress.level()),(int)getHealth(),(int)getMaxHealth(),(recovery.remaining()+19)/20),true);}
     @Override protected InteractionResult mobInteract(Player player,InteractionHand hand){
         if(!(player instanceof ServerPlayer p))return InteractionResult.sidedSuccess(level().isClientSide);
-        if(!p.getUUID().equals(owner)||!authorized())return InteractionResult.PASS;
+        if(!canInteract(p))return InteractionResult.PASS;
         if(p.isShiftKeyDown()&&!downed()){setStay(!stay);p.displayClientMessage(Component.translatable(stay?"message.eternalfriends.stay":"message.eternalfriends.follow"),true);}else status(p);
         return InteractionResult.SUCCESS;
     }

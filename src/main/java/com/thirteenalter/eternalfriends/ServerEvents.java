@@ -5,11 +5,16 @@ import java.util.UUID;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 public final class ServerEvents {
     private static final int RECOVER_COOLDOWN_TICKS = 20;
@@ -25,6 +30,28 @@ public final class ServerEvents {
         } else if (data.credential(player.getUUID()) == null) {
             issueToInventory(player, data, EternalFriends.LETTER.get());
         }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void interact(PlayerInteractEvent.EntityInteract event) {
+        if (deniesInteraction(event.getEntity(), event.getTarget())) {
+            event.setCancellationResult(InteractionResult.FAIL);
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void interactAt(PlayerInteractEvent.EntityInteractSpecific event) {
+        if (deniesInteraction(event.getEntity(), event.getTarget())) {
+            event.setCancellationResult(InteractionResult.FAIL);
+            event.setCanceled(true);
+        }
+    }
+
+    private static boolean deniesInteraction(Player player, Entity target) {
+        // Gate before vanilla item actions such as name tags and leads run.
+        return player instanceof ServerPlayer serverPlayer && target instanceof Companion companion
+                && !companion.canInteract(serverPlayer);
     }
 
     @SubscribeEvent

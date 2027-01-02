@@ -1,6 +1,6 @@
 # Known issues / release blockers — 0.1.0-alpha
 
-**Alpha.** The clean build and eight GameTests passed in CI on `7b942b2`. Packaged client startup and survival play are still unverified. Current gameplay scope is singleplayer offline. Use a disposable world.
+**Alpha.** The clean build and nine GameTests passed in CI on `300efb6`. Packaged client startup and survival play are still unverified. Current gameplay scope is singleplayer offline. Use a disposable world.
 
 ## Scope and explicit gaps against V2.3
 - Foundation: right-click or sneak-click selects gender and randomizes skin. The selection GUI, custom names, appearance preview and portal sequence are absent. Physical copies of old credentials may remain after rotation. Repeated recovery of the same item is limited to once per second per player.
@@ -27,3 +27,4 @@ GeckoLib 4.7.5 is required. Client checks remain for equipment rendering, animat
 - GitHub Actions verified landing on magma without waking, then safe recall and wake with the same companion. Modded surfaces and client downed physics remain unverified.
 - Cross-dimension companion travel is disabled pending a recoverable transfer. Vanilla portal and teleport paths can remove the source before the destination accepts it. Companion inventory should stay in the source dimension until there is a validated transfer path.
 - Unauthorized companions remain quarantined when damage, a direct death call or zero HP would otherwise trigger equipment drops. The GameTests for these paths are pending. External deletion and compatibility with mods that intercept death still require validation.
+- Normal entity interactions now check the loaded bond before vanilla item behavior. Packet behavior with two connected clients and interactions introduced by other mods still need validation.
